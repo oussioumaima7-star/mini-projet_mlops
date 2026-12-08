@@ -18,5 +18,20 @@ cout:                        # hypotheses de cout, en MAD par unite d'ecart
   invendu_non_perissable: 0.3   # prevision trop haute sur un rayon non perissable (stockage)
   rayons_perissables: [PRODUCE, DAIRY, MEATS, POULTRY, SEAFOOD, BREAD/BAKERY, DELI, EGGS, PREPARED FOODS]
 
+features:
+  lags: [1, 2, 3, 4, 52]     # ventes des semaines S-k (jamais S : pas de fuite)
+  fenetres: [4, 8, 13]       # moyennes mobiles des ventes passees (moy_4s = la regle actuelle)
+
+train:                       # LightGBM ; chaque variante = une execution MLflow (dvc exp run -S ...)
+  cible: log                 # log : apprend log(1 + ventes) ; brute : apprend les ventes
+  objective: regression      # regression (L2), regression_l1, tweedie
+  n_estimators: 600
+  learning_rate: 0.05
+  num_leaves: 63
+  min_child_samples: 50
+  colsample_bytree: 0.8
+  graine: 42
+
 validation:
   seuil_wmape: 0.073         # critere de succes : 15 % de mieux que la regle (~8,6 %)
+  gain_cout_min: 0.10        # et au moins 10 % de cout en moins que la regle (CADRAGE.md, section 7)

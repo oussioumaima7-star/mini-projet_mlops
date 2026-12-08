@@ -1,0 +1,30 @@
+{
+  "validation": {
+    "wmape": 0.0981,
+    "biais": -0.0232,
+    "cout_mad": 7888918.0,
+    "lignes": 13428,
+    "wmape_perissable": 0.0379,
+    "cout_mad_perissable": 5117.0,
+    "wmape_non_perissable": 0.0133,
+    "cout_mad_non_perissable": 9069.0
+  },
+  "test": {
+    "wmape": 0.0773,
+    "biais": -0.0126,
+    "cout_mad": 5983523.0,
+    "lignes": 13411,
+    "wmape_perissable": 0.1726,
+    "cout_mad_perissable": 154742.0,
+    "wmape_non_perissable": 0.2753,
+    "cout_mad_non_perissable": 148661.0
+  },
+  "gain_mad_test": -125797.0,
+  "gain_pct_test": -0.0215,
+  "criteres": {
+    "wmape_sous_seuil": false,
+    "cout_reduit": false,
+    "perissables_pas_pires": false
+  },
+  "accepte": false
+}

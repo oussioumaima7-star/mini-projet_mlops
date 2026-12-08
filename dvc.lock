@@ -84,3 +84,152 @@ stages:
       hash: md5
       md5: ef6cd8adc3c44bea92962c7503643e04
       size: 1465
+  features:
+    cmd: python src/features.py
+    deps:
+    - path: data/prepared
+      hash: md5
+      md5: 70afc4d03fe62629b86a2fa2a9589be6.dir
+      size: 1247392
+      nfiles: 1
+    - path: data/raw
+      hash: md5
+      md5: 53330c0085ee4d351c56e940dc13efef.dir
+      size: 124761708
+      nfiles: 7
+    - path: src/features.py
+      hash: md5
+      md5: 19a9def5bb146fbd7d60ab4defd05a12
+      size: 5741
+    params:
+      params.yaml:
+        features:
+          lags:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 52
+          fenetres:
+          - 4
+          - 8
+          - 13
+    outs:
+    - path: data/features
+      hash: md5
+      md5: 75e7987704e0b5e3cb97af0acd351100.dir
+      size: 12775040
+      nfiles: 1
+    - path: reports/categories.json
+      hash: md5
+      md5: 7b4c14f2d720828f2214f550bcc61bcd
+      size: 1271
+  train:
+    cmd: python src/train.py
+    deps:
+    - path: data/features
+      hash: md5
+      md5: 75e7987704e0b5e3cb97af0acd351100.dir
+      size: 12775040
+      nfiles: 1
+    - path: src/train.py
+      hash: md5
+      md5: 93f3dd5befd826224d231f9d89720e59
+      size: 2641
+    - path: src/variables.py
+      hash: md5
+      md5: f2b790602c7cb22e17efce1f470c7eeb
+      size: 1161
+    params:
+      params.yaml:
+        train:
+          cible: log
+          objective: regression
+          n_estimators: 600
+          learning_rate: 0.05
+          num_leaves: 63
+          min_child_samples: 50
+          colsample_bytree: 0.8
+          graine: 42
+    outs:
+    - path: models/model.pkl
+      hash: md5
+      md5: a2c9153f1d828cf2413c406a7ba5befc
+      size: 3516064
+    - path: models/run.json
+      hash: md5
+      md5: ecdba3b027ddde57281214891a52a987
+      size: 92
+  evaluate:
+    cmd: python src/evaluate.py
+    deps:
+    - path: data/features
+      hash: md5
+      md5: 75e7987704e0b5e3cb97af0acd351100.dir
+      size: 12775040
+      nfiles: 1
+    - path: models/model.pkl
+      hash: md5
+      md5: a2c9153f1d828cf2413c406a7ba5befc
+      size: 3516064
+    - path: models/run.json
+      hash: md5
+      md5: ecdba3b027ddde57281214891a52a987
+      size: 92
+    - path: reports/baseline.json
+      hash: md5
+      md5: 81d1ea90b7011d795a2a5ecd15382a6e
+      size: 693
+    - path: src/evaluate.py
+      hash: md5
+      md5: 333bf169b8cb44ff5b0c412f1e79ccd9
+      size: 4457
+    - path: src/metriques.py
+      hash: md5
+      md5: f14e98252a1b2604605582801a45ce83
+      size: 2147
+    - path: src/variables.py
+      hash: md5
+      md5: f2b790602c7cb22e17efce1f470c7eeb
+      size: 1161
+    params:
+      params.yaml:
+        cout:
+          rupture: 2.0
+          invendu_perissable: 3.0
+          invendu_non_perissable: 0.3
+          rayons_perissables:
+          - PRODUCE
+          - DAIRY
+          - MEATS
+          - POULTRY
+          - SEAFOOD
+          - BREAD/BAKERY
+          - DELI
+          - EGGS
+          - PREPARED FOODS
+        train:
+          cible: log
+          objective: regression
+          n_estimators: 600
+          learning_rate: 0.05
+          num_leaves: 63
+          min_child_samples: 50
+          colsample_bytree: 0.8
+          graine: 42
+        validation:
+          seuil_wmape: 0.073
+          gain_cout_min: 0.1
+    outs:
+    - path: reports/evaluate.png
+      hash: md5
+      md5: db53f25083437e3f396871568cc0b77b
+      size: 64094
+    - path: reports/evaluate_par_rayon.csv
+      hash: md5
+      md5: 7bfb1e2ad85476dd5cd1d2bf637527c5
+      size: 1479
+    - path: reports/metrics.json
+      hash: md5
+      md5: 5d04741dca09178182088d5a3eb763de
+      size: 730
