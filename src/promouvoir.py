@@ -19,8 +19,11 @@ mlflow.set_tracking_uri(os.environ.get('MLFLOW_TRACKING_URI', 'http://127.0.0.1:
 c = MlflowClient()
 
 runs = mlflow.search_runs(experiment_names=['ventes'],
-                          filter_string="tags.statut = 'accepte' and params.outil != 'h2o'",
+                          filter_string="tags.statut = 'accepte'",
                           order_by=['metrics.validation_cout_mad ASC'])
+# H2O exclu ici (et non dans le filtre MLflow : les executions sans parametre "outil" en seraient ecartees)
+if 'params.outil' in runs:
+    runs = runs[runs['params.outil'].fillna('') != 'h2o']
 if runs.empty:
     raise SystemExit('aucun modele accepte : rien a promouvoir')
 colonnes = ['tags.mlflow.runName', 'metrics.validation_cout_mad', 'metrics.validation_wmape',

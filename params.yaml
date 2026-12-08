@@ -25,7 +25,7 @@ features:
 train:                       # LightGBM ; chaque variante = une execution MLflow (dvc exp run -S ...)
   cible: ratio               # ratio : ventes / niveau recent (src/modeles.py) ; log : log(1 + ventes) ; brute
   objective: tweedie         # tweedie, regression (L2), regression_l1
-  n_estimators: 600
+  n_estimators: 1200         # configuration du champion (version 7 du registre "ventes")
   learning_rate: 0.05
   num_leaves: 63
   min_child_samples: 50

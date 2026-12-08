@@ -1,25 +1,25 @@
 {
   "validation": {
-    "wmape": 0.0841,
-    "biais": -0.0306,
+    "wmape": 0.0835,
+    "biais": -0.0314,
     "lignes": 13428,
-    "wmape_perissable": 0.0631,
-    "wmape_non_perissable": 0.0946,
-    "cout_mad": 4733133.0,
-    "cout_mad_perissable": 2385339.0,
-    "cout_mad_non_perissable": 2347795.0,
-    "biais_commande": 0.0789
+    "wmape_perissable": 0.0628,
+    "wmape_non_perissable": 0.0938,
+    "cout_mad": 4708728.0,
+    "cout_mad_perissable": 2374710.0,
+    "cout_mad_non_perissable": 2334017.0,
+    "biais_commande": 0.078
   },
   "test": {
-    "wmape": 0.0696,
-    "biais": -0.0177,
+    "wmape": 0.0689,
+    "biais": -0.0202,
     "lignes": 13411,
-    "wmape_perissable": 0.0448,
-    "wmape_non_perissable": 0.0818,
-    "cout_mad": 3930970.0,
-    "cout_mad_perissable": 1740341.0,
-    "cout_mad_non_perissable": 2190629.0,
-    "biais_commande": 0.0932
+    "wmape_perissable": 0.0446,
+    "wmape_non_perissable": 0.0809,
+    "cout_mad": 3891714.0,
+    "cout_mad_perissable": 1719124.0,
+    "cout_mad_non_perissable": 2172591.0,
+    "biais_commande": 0.0904
   },
   "k_commande": {
     "perissable": 0.0,
@@ -34,8 +34,8 @@
     "cout_mad_perissable": 2205292.0,
     "cout_mad_non_perissable": 2604675.0
   },
-  "gain_mad_test": 1926756.0,
-  "gain_pct_test": 0.3289,
+  "gain_mad_test": 1966012.0,
+  "gain_pct_test": 0.3356,
   "criteres": {
     "wmape_sous_seuil": true,
     "cout_reduit": true,

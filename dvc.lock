@@ -149,7 +149,7 @@ stages:
         train:
           cible: ratio
           objective: tweedie
-          n_estimators: 600
+          n_estimators: 1200
           learning_rate: 0.05
           num_leaves: 63
           min_child_samples: 50
@@ -158,12 +158,12 @@ stages:
     outs:
     - path: models/model.pkl
       hash: md5
-      md5: f2f08f4a57c24814da94ecc122705a9b
-      size: 4316575
+      md5: 5d8d8900deb07ead9a2003d04eda8e73
+      size: 8615863
     - path: models/run.json
       hash: md5
-      md5: b2adbcffb73c8d28908594aa2f0e77e4
-      size: 91
+      md5: e83739fa2e586a88e56be724327ab989
+      size: 92
   evaluate:
     cmd: python src/evaluate.py
     deps:
@@ -174,12 +174,12 @@ stages:
       nfiles: 1
     - path: models/model.pkl
       hash: md5
-      md5: f2f08f4a57c24814da94ecc122705a9b
-      size: 4316575
+      md5: 5d8d8900deb07ead9a2003d04eda8e73
+      size: 8615863
     - path: models/run.json
       hash: md5
-      md5: b2adbcffb73c8d28908594aa2f0e77e4
-      size: 91
+      md5: e83739fa2e586a88e56be724327ab989
+      size: 92
     - path: reports/baseline.json
       hash: md5
       md5: 81d1ea90b7011d795a2a5ecd15382a6e
@@ -227,7 +227,7 @@ stages:
         train:
           cible: ratio
           objective: tweedie
-          n_estimators: 600
+          n_estimators: 1200
           learning_rate: 0.05
           num_leaves: 63
           min_child_samples: 50
@@ -239,13 +239,13 @@ stages:
     outs:
     - path: reports/evaluate.png
       hash: md5
-      md5: 1f8b6c8288e1ad955c7cb3896ead1c80
-      size: 63940
+      md5: e8bf686fb4716e09b2f7941934fef0d0
+      size: 64094
     - path: reports/evaluate_par_rayon.csv
       hash: md5
-      md5: 45c8524e521210bac707fb310f5dda12
-      size: 1479
+      md5: 846e373f82dbed9f0a9492d1ef29778d
+      size: 1478
     - path: reports/metrics.json
       hash: md5
-      md5: 6d25363a288b118960fa40f837b8e6c1
-      size: 1092
+      md5: f7ec8f6e5edd436128055c7a3f25f0b7
+      size: 1091

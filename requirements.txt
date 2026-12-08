@@ -12,4 +12,5 @@ scikit-learn==1.9.1
 lightgbm==4.7.0
 mlflow==3.17.2
 FLAML==2.7.0
+xgboost==2.1.4             # requis par flaml.automl (sans lui : "cannot import name AutoML")
 h2o==3.46.0.12
