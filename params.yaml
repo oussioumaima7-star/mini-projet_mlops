@@ -23,14 +23,19 @@ features:
   fenetres: [4, 8, 13]       # moyennes mobiles des ventes passees (moy_4s = la regle actuelle)
 
 train:                       # LightGBM ; chaque variante = une execution MLflow (dvc exp run -S ...)
-  cible: log                 # log : apprend log(1 + ventes) ; brute : apprend les ventes
-  objective: regression      # regression (L2), regression_l1, tweedie
+  cible: ratio               # ratio : ventes / niveau recent (src/modeles.py) ; log : log(1 + ventes) ; brute
+  objective: tweedie         # tweedie, regression (L2), regression_l1
   n_estimators: 600
   learning_rate: 0.05
   num_leaves: 63
   min_child_samples: 50
   colsample_bytree: 0.8
   graine: 42
+
+commande:                    # regle de commande = prevision x (1 + k), k par groupe regle sur la validation
+  k_min: -0.2
+  k_max: 0.5
+  pas: 0.01
 
 validation:
   seuil_wmape: 0.073         # critere de succes : 15 % de mieux que la regle (~8,6 %)

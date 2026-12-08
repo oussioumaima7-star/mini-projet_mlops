@@ -29,14 +29,14 @@ stages:
           cache: false
   train:
     cmd: python src/train.py
-    deps: [src/train.py, src/variables.py, data/features]
+    deps: [src/train.py, src/variables.py, src/modeles.py, data/features]
     params: [train]
     outs: [models/model.pkl, models/run.json]
   evaluate:
     cmd: python src/evaluate.py
-    deps: [src/evaluate.py, src/variables.py, src/metriques.py, models/model.pkl, models/run.json,
+    deps: [src/evaluate.py, src/variables.py, src/modeles.py, src/metriques.py, models/model.pkl, models/run.json,
            data/features, reports/baseline.json]
-    params: [cout, validation, train]
+    params: [cout, validation, train, commande]
     outs:
       - reports/evaluate_par_rayon.csv:
           cache: false

@@ -51,8 +51,8 @@ stages:
       size: 2694
     - path: src/metriques.py
       hash: md5
-      md5: f14e98252a1b2604605582801a45ce83
-      size: 2147
+      md5: bdef54a1ba2a54794e8b249c095a5f1c
+      size: 3481
     params:
       params.yaml:
         baseline:
@@ -132,10 +132,14 @@ stages:
       md5: 75e7987704e0b5e3cb97af0acd351100.dir
       size: 12775040
       nfiles: 1
+    - path: src/modeles.py
+      hash: md5
+      md5: b390e8afb4bff87b70aabae57997d643
+      size: 1627
     - path: src/train.py
       hash: md5
-      md5: 93f3dd5befd826224d231f9d89720e59
-      size: 2641
+      md5: 92f454801feda3a8a284f39afeffe2fa
+      size: 2963
     - path: src/variables.py
       hash: md5
       md5: f2b790602c7cb22e17efce1f470c7eeb
@@ -143,8 +147,8 @@ stages:
     params:
       params.yaml:
         train:
-          cible: log
-          objective: regression
+          cible: ratio
+          objective: tweedie
           n_estimators: 600
           learning_rate: 0.05
           num_leaves: 63
@@ -154,12 +158,12 @@ stages:
     outs:
     - path: models/model.pkl
       hash: md5
-      md5: a2c9153f1d828cf2413c406a7ba5befc
-      size: 3516064
+      md5: f2f08f4a57c24814da94ecc122705a9b
+      size: 4316575
     - path: models/run.json
       hash: md5
-      md5: ecdba3b027ddde57281214891a52a987
-      size: 92
+      md5: 8254f9a2a1a3d9beceae695c3fb2f875
+      size: 91
   evaluate:
     cmd: python src/evaluate.py
     deps:
@@ -170,30 +174,38 @@ stages:
       nfiles: 1
     - path: models/model.pkl
       hash: md5
-      md5: a2c9153f1d828cf2413c406a7ba5befc
-      size: 3516064
+      md5: f2f08f4a57c24814da94ecc122705a9b
+      size: 4316575
     - path: models/run.json
       hash: md5
-      md5: ecdba3b027ddde57281214891a52a987
-      size: 92
+      md5: 8254f9a2a1a3d9beceae695c3fb2f875
+      size: 91
     - path: reports/baseline.json
       hash: md5
       md5: 81d1ea90b7011d795a2a5ecd15382a6e
       size: 693
     - path: src/evaluate.py
       hash: md5
-      md5: 333bf169b8cb44ff5b0c412f1e79ccd9
-      size: 4457
+      md5: 1565e47646ac64de7fe0d6f39ba07faf
+      size: 6069
     - path: src/metriques.py
       hash: md5
-      md5: f14e98252a1b2604605582801a45ce83
-      size: 2147
+      md5: bdef54a1ba2a54794e8b249c095a5f1c
+      size: 3481
+    - path: src/modeles.py
+      hash: md5
+      md5: b390e8afb4bff87b70aabae57997d643
+      size: 1627
     - path: src/variables.py
       hash: md5
       md5: f2b790602c7cb22e17efce1f470c7eeb
       size: 1161
     params:
       params.yaml:
+        commande:
+          k_min: -0.2
+          k_max: 0.5
+          pas: 0.01
         cout:
           rupture: 2.0
           invendu_perissable: 3.0
@@ -209,8 +221,8 @@ stages:
           - EGGS
           - PREPARED FOODS
         train:
-          cible: log
-          objective: regression
+          cible: ratio
+          objective: tweedie
           n_estimators: 600
           learning_rate: 0.05
           num_leaves: 63
@@ -223,13 +235,13 @@ stages:
     outs:
     - path: reports/evaluate.png
       hash: md5
-      md5: db53f25083437e3f396871568cc0b77b
-      size: 64094
+      md5: 1f8b6c8288e1ad955c7cb3896ead1c80
+      size: 63940
     - path: reports/evaluate_par_rayon.csv
       hash: md5
-      md5: 7bfb1e2ad85476dd5cd1d2bf637527c5
+      md5: 45c8524e521210bac707fb310f5dda12
       size: 1479
     - path: reports/metrics.json
       hash: md5
-      md5: 5d04741dca09178182088d5a3eb763de
-      size: 730
+      md5: 6d25363a288b118960fa40f837b8e6c1
+      size: 1092

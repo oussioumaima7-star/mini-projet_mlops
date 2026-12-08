@@ -25,7 +25,7 @@ def cout_mad(y, p, perissable, c):
 def toutes(df, c, col_pred='prevision'):
     """Metriques globales, puis par groupe perissable / non perissable."""
     y, p = df['ventes'].to_numpy(), df[col_pred].to_numpy()
-    per = df['perissable'].to_numpy()
+    per = df['perissable'].to_numpy().astype(bool)   # bool explicite : sur un entier 0/1, ~ ne serait pas un NON logique
     res = {'wmape': round(wmape(y, p), 4), 'biais': round(biais(y, p), 4),
            'cout_mad': round(cout_mad(y, p, per, c), 0), 'lignes': int(len(df))}
     for nom, masque in [('perissable', per), ('non_perissable', ~per)]:
@@ -42,5 +42,27 @@ def par_rayon(df, c, col_pred='prevision'):
         lignes.append({'rayon': rayon, 'ventes': round(float(y.sum()), 0),
                        'wmape': round(wmape(y, p), 4) if y.sum() > 0 else np.nan,
                        'biais': round(biais(y, p), 4) if y.sum() > 0 else np.nan,
-                       'cout_mad': round(cout_mad(y, p, g['perissable'].to_numpy(), c), 0)})
+                       'cout_mad': round(cout_mad(y, p, g['perissable'].to_numpy().astype(bool), c), 0)})
     return pd.DataFrame(lignes).sort_values('cout_mad', ascending=False)
+
+
+# --- Regle de commande (CADRAGE.md, section 5) : separee de la prevision.
+# Les couts sont asymetriques (rupture 2 MAD ; invendu 3 MAD perissable, 0,3 MAD sinon) : la commande
+# qui coute le moins n'est pas la prevision moyenne. On commande prevision x (1 + k), avec un k par
+# groupe, choisi sur la VALIDATION uniquement (le test ne sert jamais a le regler).
+def calibrer(df, c, col_pred, k_min=-0.2, k_max=0.5, pas=0.01):
+    """k qui minimise le cout de la commande, pour les perissables et pour les autres."""
+    y, p = df['ventes'].to_numpy(), df[col_pred].to_numpy()
+    per = df['perissable'].to_numpy().astype(bool)
+    grille = np.round(np.arange(k_min, k_max + pas / 2, pas), 4)
+    k = {}
+    for nom, m in [('perissable', per), ('non_perissable', ~per)]:
+        couts = [cout_mad(y[m], p[m] * (1 + x), per[m], c) for x in grille]
+        k[nom] = float(grille[int(np.argmin(couts))])
+    return k
+
+
+def commander(df, k, col_pred):
+    """Applique la regle de commande : prevision x (1 + k du groupe)."""
+    per = df['perissable'].to_numpy().astype(bool)
+    return df[col_pred].to_numpy() * np.where(per, 1 + k['perissable'], 1 + k['non_perissable'])

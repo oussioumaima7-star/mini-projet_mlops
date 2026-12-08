@@ -18,20 +18,26 @@ from lightgbm import LGBMRegressor
 from sklearn.compose import TransformedTargetRegressor
 
 import variables as V
+from modeles import ModeleRatio
 
 P = yaml.safe_load(open('params.yaml', encoding='utf-8'))['train']
 df = pd.read_parquet('data/features/features.parquet')
 tr = df[df['jeu'] == 'train']
 
-lgbm = LGBMRegressor(objective=P['objective'], n_estimators=P['n_estimators'],
-                     learning_rate=P['learning_rate'], num_leaves=P['num_leaves'],
-                     min_child_samples=P['min_child_samples'], colsample_bytree=P['colsample_bytree'],
-                     subsample=0.8, subsample_freq=1, random_state=P['graine'], verbose=-1)
-if P['cible'] == 'log':        # les ventes vont de 0 a des dizaines de milliers : le log egalise les series
-    modele = TransformedTargetRegressor(regressor=lgbm, func=np.log1p, inverse_func=np.expm1)
+reglages = dict(objective=P['objective'], n_estimators=P['n_estimators'],
+                learning_rate=P['learning_rate'], num_leaves=P['num_leaves'],
+                min_child_samples=P['min_child_samples'], colsample_bytree=P['colsample_bytree'],
+                subsample=0.8, subsample_freq=1, random_state=P['graine'], verbose=-1)
+if P['cible'] == 'ratio':      # ventes / niveau recent : voir src/modeles.py (corrige le biais negatif)
+    modele = ModeleRatio(categorical_feature=V.CATEGORIELLES, **reglages)
+    modele.fit(V.X(tr), tr[V.CIBLE])
 else:
-    modele = lgbm
-modele.fit(V.X(tr), tr[V.CIBLE], categorical_feature=V.CATEGORIELLES)   # magasin, rayon... = categories
+    lgbm = LGBMRegressor(**reglages)
+    if P['cible'] == 'log':    # les ventes vont de 0 a des dizaines de milliers : le log egalise les series
+        modele = TransformedTargetRegressor(regressor=lgbm, func=np.log1p, inverse_func=np.expm1)
+    else:                      # brute
+        modele = lgbm
+    modele.fit(V.X(tr), tr[V.CIBLE], categorical_feature=V.CATEGORIELLES)   # magasin, rayon... = categories
 
 os.makedirs('models', exist_ok=True)
 joblib.dump(modele, 'models/model.pkl')
