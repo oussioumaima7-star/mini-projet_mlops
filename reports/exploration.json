@@ -1,0 +1,87 @@
+{
+  "lignes": 3000888,
+  "magasins": 54,
+  "rayons": 33,
+  "premiere_date": "2013-01-01",
+  "derniere_date": "2017-08-15",
+  "dernier_jour_semaine": "Tuesday",
+  "dates_absentes": [
+    "2013-12-25",
+    "2014-12-25",
+    "2015-12-25",
+    "2016-12-25"
+  ],
+  "premier_mois_avec_promo": "2014-04",
+  "promo_non_nulle_avant_2014_04": 0,
+  "jours_fermes": 7330,
+  "jours_fermes_periode_etude": 3869,
+  "jours_fermes_avant_ouverture": 6729,
+  "magasins_ouverts_en_cours_de_route": {
+    "20": "2015-02-13",
+    "21": "2015-07-24",
+    "22": "2015-10-09",
+    "29": "2015-03-20",
+    "36": "2013-05-09",
+    "42": "2015-08-21",
+    "52": "2017-04-20",
+    "53": "2014-05-29"
+  },
+  "jours_fermes_1er_janvier": 196,
+  "jours_fermes_autres": 405,
+  "jours_fermes_autres_par_magasin": {
+    "18": 110,
+    "24": 101,
+    "25": 66,
+    "12": 60,
+    "14": 38,
+    "30": 23,
+    "43": 4,
+    "17": 2
+  },
+  "magasin_18_fermeture": [
+    "2016-08-15",
+    "2016-12-02"
+  ],
+  "lignes_zero_run_56j": 472129,
+  "lignes_zero_run_56j_periode_etude": 248843,
+  "part_zero_run_56j_periode_etude": 0.1212,
+  "sensibilite_seuil_periode_etude": {
+    "28": 274994,
+    "56": 248843,
+    "90": 237093
+  },
+  "produce_2013_part_zero_jours_ouverts": 0.6302,
+  "produce_2013_part_zero_toutes_lignes": 0.6818,
+  "zero_run_56j_par_rayon_top": {
+    "BOOKS": 56000,
+    "BABY CARE": 45004,
+    "LADIESWEAR": 23984,
+    "SCHOOL AND OFFICE SUPPLIES": 23795,
+    "LAWN AND GARDEN": 17658,
+    "HOME APPLIANCES": 13244,
+    "PET SUPPLIES": 11882,
+    "PLAYERS AND ELECTRONICS": 11238
+  },
+  "feries_types": {
+    "Holiday": 221,
+    "Event": 56,
+    "Additional": 51,
+    "Transfer": 12,
+    "Bridge": 5,
+    "Work Day": 5
+  },
+  "feries_locale": {
+    "National": 174,
+    "Local": 152,
+    "Regional": 24
+  },
+  "feries_transferred": 12,
+  "feries_terremoto": 31,
+  "villes_feries_locaux_inconnues": [],
+  "etats_feries_regionaux_inconnus": [],
+  "petrole_valeurs_manquantes": 43,
+  "petrole_jours_ouvres_absents": 0,
+  "lignes_hebdo": 259394,
+  "series_hebdo": 1729,
+  "semaines": 175
+}
