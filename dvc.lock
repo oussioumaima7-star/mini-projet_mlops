@@ -138,8 +138,8 @@ stages:
       size: 1627
     - path: src/train.py
       hash: md5
-      md5: 92f454801feda3a8a284f39afeffe2fa
-      size: 2963
+      md5: 3d521530ccc0f62b715293b73c072c5f
+      size: 2903
     - path: src/variables.py
       hash: md5
       md5: f2b790602c7cb22e17efce1f470c7eeb
@@ -162,7 +162,7 @@ stages:
       size: 4316575
     - path: models/run.json
       hash: md5
-      md5: 8254f9a2a1a3d9beceae695c3fb2f875
+      md5: b2adbcffb73c8d28908594aa2f0e77e4
       size: 91
   evaluate:
     cmd: python src/evaluate.py
@@ -178,16 +178,20 @@ stages:
       size: 4316575
     - path: models/run.json
       hash: md5
-      md5: 8254f9a2a1a3d9beceae695c3fb2f875
+      md5: b2adbcffb73c8d28908594aa2f0e77e4
       size: 91
     - path: reports/baseline.json
       hash: md5
       md5: 81d1ea90b7011d795a2a5ecd15382a6e
       size: 693
+    - path: src/bilan.py
+      hash: md5
+      md5: 73dbd6dc6c210fddde1f3058aa04e9ab
+      size: 3325
     - path: src/evaluate.py
       hash: md5
-      md5: 1565e47646ac64de7fe0d6f39ba07faf
-      size: 6069
+      md5: cb46ccbb6edc8ada160e47bbe8aaabff
+      size: 3665
     - path: src/metriques.py
       hash: md5
       md5: bdef54a1ba2a54794e8b249c095a5f1c

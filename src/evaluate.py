@@ -23,9 +23,10 @@ import yaml
 
 import metriques
 import variables as V
+from bilan import afficher, bilan, metriques_mlflow
 
 P = yaml.safe_load(open('params.yaml', encoding='utf-8'))
-COUT, VAL = P['cout'], P['validation']
+COUT = P['cout']
 REF = json.load(open('reports/baseline.json', encoding='utf-8'))
 RUN = json.load(open('models/run.json'))
 
@@ -33,38 +34,8 @@ df = pd.read_parquet('data/features/features.parquet')
 modele = joblib.load('models/model.pkl')
 df['prevision'] = np.clip(modele.predict(V.X(df)), 0, None)      # une commande n'est jamais negative
 
-# Regle de commande : k par groupe, choisi sur la validation (voir src/metriques.py)
-K = metriques.calibrer(df[df['jeu'] == 'validation'], COUT, 'prevision', **P['commande'])
-df['commande'] = metriques.commander(df, K, 'prevision')
-
-
-def mesurer(d):
-    """WMAPE et biais : qualite de la PREVISION. Couts : ceux de la COMMANDE (la decision metier)."""
-    a, b = metriques.toutes(d, COUT, 'prevision'), metriques.toutes(d, COUT, 'commande')
-    return {**{k: v for k, v in a.items() if not k.startswith('cout')},
-            **{k: v for k, v in b.items() if k.startswith('cout')}, 'biais_commande': b['biais']}
-
-
-res = {jeu: mesurer(df[df['jeu'] == jeu]) for jeu in ['validation', 'test']}
-res['k_commande'] = K
-t, r = res['test'], REF['test']
-criteres = {
-    'wmape_sous_seuil': t['wmape'] <= VAL['seuil_wmape'],
-    'cout_reduit': t['cout_mad'] <= (1 - VAL['gain_cout_min']) * r['cout_mad'],
-    'perissables_pas_pires': (t['wmape_perissable'] <= r['wmape_perissable']
-                              and t['cout_mad_perissable'] <= r['cout_mad_perissable']),
-}
-# Controle d'honnetete : la regle des 4 semaines avec le MEME type d'ajustement (k regle sur la validation).
-# Montre quelle part du gain vient du modele et quelle part vient seulement de l'ajustement.
-df['regle'] = df['moy_4s'].fillna(0)
-K_REGLE = metriques.calibrer(df[df['jeu'] == 'validation'], COUT, 'regle', **P['commande'])
-df['regle_ajustee'] = metriques.commander(df, K_REGLE, 'regle')
-res['regle_ajustee_test'] = {'k': K_REGLE, **{k: v for k, v in metriques.toutes(
-    df[df['jeu'] == 'test'], COUT, 'regle_ajustee').items() if k.startswith('cout')}}
-res['gain_mad_test'] = round(r['cout_mad'] - t['cout_mad'], 0)
-res['gain_pct_test'] = round(1 - t['cout_mad'] / r['cout_mad'], 4)
-res['criteres'] = criteres
-res['accepte'] = all(criteres.values())
+res = bilan(df, P, REF)          # metriques, regle de commande, criteres : src/bilan.py (commun avec l'AutoML)
+K, criteres, r = res['k_commande'], res['criteres'], REF['test']
 
 json.dump(res, open('reports/metrics.json', 'w', encoding='utf-8'), indent=2)
 test = df[df['jeu'] == 'test']
@@ -82,12 +53,9 @@ plt.tight_layout(); plt.savefig('reports/evaluate.png', dpi=110)
 # --- MLflow : on complete l'execution ouverte par train.py
 mlflow.set_tracking_uri(os.environ.get('MLFLOW_TRACKING_URI', 'http://127.0.0.1:5000'))
 with mlflow.start_run(run_id=RUN['run_id']):
-    for jeu in ['validation', 'test']:
-        mlflow.log_metrics({f'{jeu}_{k}': v for k, v in res[jeu].items() if k != 'lignes'})
+    mlflow.log_metrics(metriques_mlflow(res))
     mlflow.log_params({f'k_{g}': v for g, v in K.items()})        # la regle de commande fait partie du modele servi
-    mlflow.log_metric('regle_ajustee_test_cout_mad', res['regle_ajustee_test']['cout_mad'])
-    mlflow.log_metrics({'gain_mad_test': res['gain_mad_test'], 'gain_pct_test': res['gain_pct_test'],
-                        'regle_test_wmape': r['wmape'], 'regle_test_cout_mad': r['cout_mad']})
+    mlflow.log_metrics({'regle_test_wmape': r['wmape'], 'regle_test_cout_mad': r['cout_mad']})
     mlflow.log_artifact('reports/evaluate.png')
     mlflow.log_artifact('reports/evaluate_par_rayon.csv')
     mlflow.set_tags({'statut': 'accepte' if res['accepte'] else 'refuse',
@@ -99,11 +67,5 @@ with mlflow.start_run(run_id=RUN['run_id']):
                              registered_model_name='ventes' if res['accepte'] else None)
 
 print(f"evaluate : {RUN['nom']}")
-for jeu in ['validation', 'test']:
-    m = res[jeu]
-    print(f"  {jeu:10s} WMAPE {m['wmape']:.2%} (regle {REF[jeu]['wmape']:.2%})  biais {m['biais']:+.2%}  "
-          f"cout {m['cout_mad']:,.0f} MAD (regle {REF[jeu]['cout_mad']:,.0f})")
-print(f"  regle de commande k = {K} ; regle 4 semaines ajustee pareil : {res['regle_ajustee_test']['cout_mad']:,.0f} MAD")
-print(f"  gain test : {res['gain_mad_test']:,.0f} MAD ({res['gain_pct_test']:.1%})  criteres {criteres}")
-print('  modele ACCEPTE et enregistre (registre "ventes")' if res['accepte'] else
-      '  modele REFUSE : non enregistre au registre')
+afficher('modele', res, REF)
+print('  -> enregistre au registre "ventes"' if res['accepte'] else '  -> non enregistre au registre')

@@ -34,7 +34,7 @@ stages:
     outs: [models/model.pkl, models/run.json]
   evaluate:
     cmd: python src/evaluate.py
-    deps: [src/evaluate.py, src/variables.py, src/modeles.py, src/metriques.py, models/model.pkl, models/run.json,
+    deps: [src/evaluate.py, src/bilan.py, src/variables.py, src/modeles.py, src/metriques.py, models/model.pkl, models/run.json,
            data/features, reports/baseline.json]
     params: [cout, validation, train, commande]
     outs:
