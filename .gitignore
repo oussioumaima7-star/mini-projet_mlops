@@ -10,6 +10,7 @@ certs/
 # Donnees et modeles : versionnes par DVC, pas par Git
 /data/raw
 /data/prepared
+/data/features
 /models/
 
 # MLflow
