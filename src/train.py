@@ -44,7 +44,7 @@ joblib.dump(modele, 'models/model.pkl')
 
 # --- MLflow : une execution par entrainement
 mlflow.set_tracking_uri(os.environ.get('MLFLOW_TRACKING_URI', 'http://127.0.0.1:5000'))
-mlflow.set_experiment('ventes-j2')
+mlflow.set_experiment('ventes')
 nom = f"lgbm-{P['cible']}-{P['objective']}-{P['num_leaves']}f-{P['n_estimators']}a-lr{P['learning_rate']}"
 with mlflow.start_run(run_name=nom) as run:
     mlflow.log_params({**P, 'modele': 'lightgbm', 'variables': len(V.VARIABLES),
