@@ -1,0 +1,9 @@
+# Environnement fige du projet 21 (Python 3.12).
+# Versions alignees sur le .venv des TP (C:\Users\ASUS\tp-mlops\.venv) pour rester compatibles.
+# Completer a chaque jalon (J2 : mlflow, flaml, h2o, lightgbm ; J3 : fastapi, django ; J4 : prefect, shap...).
+pandas==3.1.0
+numpy==2.5.4
+pyarrow==25.0.1
+PyYAML==6.0.3
+matplotlib==3.11.2
+dvc==3.67.1

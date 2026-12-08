@@ -1,0 +1,25 @@
+# Environnement
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets : jamais dans Git (cle d'API, SECRET_KEY Django, certificats)
+.env
+certs/
+
+# Donnees et modeles : versionnes par DVC, pas par Git
+/data/raw
+/data/prepared
+/models/
+
+# MLflow
+mlflow.db
+mlruns/
+mlartifacts/
+
+# Django
+db.sqlite3
+
+# Divers
+.pytest_cache/
+*.tar
