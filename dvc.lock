@@ -1,0 +1,86 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python src/prepare.py
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: 53330c0085ee4d351c56e940dc13efef.dir
+      size: 124761708
+      nfiles: 7
+    - path: src/prepare.py
+      hash: md5
+      md5: 8e34caf68d8f9e5151d2e9acc8999712
+      size: 3566
+    params:
+      params.yaml:
+        cout.rayons_perissables:
+        - PRODUCE
+        - DAIRY
+        - MEATS
+        - POULTRY
+        - SEAFOOD
+        - BREAD/BAKERY
+        - DELI
+        - EGGS
+        - PREPARED FOODS
+        decoupage:
+          semaines_test: 8
+          semaines_validation: 8
+        donnees:
+          debut: '2014-04-07'
+          fin: '2017-08-13'
+          seuil_zero_jours: 56
+    outs:
+    - path: data/prepared
+      hash: md5
+      md5: 70afc4d03fe62629b86a2fa2a9589be6.dir
+      size: 1247392
+      nfiles: 1
+  baseline:
+    cmd: python src/baseline.py
+    deps:
+    - path: data/prepared
+      hash: md5
+      md5: 70afc4d03fe62629b86a2fa2a9589be6.dir
+      size: 1247392
+      nfiles: 1
+    - path: src/baseline.py
+      hash: md5
+      md5: b8c9309c1b7a9fa716691f126dfc17c1
+      size: 2694
+    - path: src/metriques.py
+      hash: md5
+      md5: f14e98252a1b2604605582801a45ce83
+      size: 2147
+    params:
+      params.yaml:
+        baseline:
+          fenetre_semaines: 4
+        cout:
+          rupture: 2.0
+          invendu_perissable: 3.0
+          invendu_non_perissable: 0.3
+          rayons_perissables:
+          - PRODUCE
+          - DAIRY
+          - MEATS
+          - POULTRY
+          - SEAFOOD
+          - BREAD/BAKERY
+          - DELI
+          - EGGS
+          - PREPARED FOODS
+    outs:
+    - path: reports/baseline.json
+      hash: md5
+      md5: 81d1ea90b7011d795a2a5ecd15382a6e
+      size: 693
+    - path: reports/baseline.png
+      hash: md5
+      md5: 513510d251b4f2223830c848d2954ba9
+      size: 63134
+    - path: reports/baseline_par_rayon.csv
+      hash: md5
+      md5: ef6cd8adc3c44bea92962c7503643e04
+      size: 1465

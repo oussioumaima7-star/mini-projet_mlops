@@ -1,0 +1,22 @@
+# adapte de tp-mlops/params.yaml (TP2)
+# Tous les reglages du pipeline : DVC relance une etape seulement si ses parametres changent.
+donnees:
+  debut: '2014-04-07'        # premier lundi apres le debut de l'enregistrement des promos (2014-04-01)
+  fin: '2017-08-13'          # dernier dimanche complet (train.csv finit le mardi 2017-08-15)
+  seuil_zero_jours: 56       # zeros consecutifs au-dela desquels un rayon est "non tenu" (retire)
+
+decoupage:                   # decoupage TEMPOREL uniquement, jamais aleatoire
+  semaines_test: 8           # test : du 2017-06-19 au 2017-08-13
+  semaines_validation: 8     # validation : les 8 semaines precedentes
+
+baseline:
+  fenetre_semaines: 4        # regle actuelle : commander la moyenne des 4 dernieres semaines
+
+cout:                        # hypotheses de cout, en MAD par unite d'ecart
+  rupture: 2.0               # prevision trop basse (vente perdue)
+  invendu_perissable: 3.0    # prevision trop haute sur un rayon perissable (perte)
+  invendu_non_perissable: 0.3   # prevision trop haute sur un rayon non perissable (stockage)
+  rayons_perissables: [PRODUCE, DAIRY, MEATS, POULTRY, SEAFOOD, BREAD/BAKERY, DELI, EGGS, PREPARED FOODS]
+
+validation:
+  seuil_wmape: 0.073         # critere de succes : 15 % de mieux que la regle (~8,6 %)

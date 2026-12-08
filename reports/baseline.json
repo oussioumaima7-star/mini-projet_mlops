@@ -1,0 +1,28 @@
+{
+  "validation": {
+    "wmape": 0.0969,
+    "biais": -0.0083,
+    "cout_mad": 7066389.0,
+    "lignes": 13428,
+    "wmape_perissable": 0.0695,
+    "cout_mad_perissable": 2733993.0,
+    "wmape_non_perissable": 0.1106,
+    "cout_mad_non_perissable": 4332396.0,
+    "sans_historique": 9,
+    "du": "2017-04-24",
+    "au": "2017-06-18"
+  },
+  "test": {
+    "wmape": 0.0863,
+    "biais": 0.0146,
+    "cout_mad": 5857726.0,
+    "lignes": 13411,
+    "wmape_perissable": 0.0601,
+    "cout_mad_perissable": 2525248.0,
+    "wmape_non_perissable": 0.0993,
+    "cout_mad_non_perissable": 3332478.0,
+    "sans_historique": 18,
+    "du": "2017-06-19",
+    "au": "2017-08-13"
+  }
+}

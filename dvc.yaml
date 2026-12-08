@@ -1,0 +1,21 @@
+# adapte de tp-mlops/dvc.yaml (TP4)
+# Pipeline rejouable : dvc repro ne relance que les etapes dont le code, les donnees
+# ou les parametres ont change (sinon : cache).
+stages:
+  prepare:
+    cmd: python src/prepare.py
+    deps: [src/prepare.py, data/raw]
+    params: [donnees, decoupage, cout.rayons_perissables]
+    outs: [data/prepared]
+  baseline:
+    cmd: python src/baseline.py
+    deps: [src/baseline.py, src/metriques.py, data/prepared]
+    params: [baseline, cout]
+    outs:
+      - reports/baseline_par_rayon.csv:
+          cache: false
+      - reports/baseline.png:
+          cache: false
+    metrics:
+      - reports/baseline.json:
+          cache: false
