@@ -99,10 +99,20 @@ stages:
       nfiles: 7
     - path: src/features.py
       hash: md5
-      md5: 19a9def5bb146fbd7d60ab4defd05a12
-      size: 5741
+      md5: 03d26d5f889a919bcbd9694678b4b2c2
+      size: 7241
     params:
       params.yaml:
+        cout.rayons_perissables:
+        - PRODUCE
+        - DAIRY
+        - MEATS
+        - POULTRY
+        - SEAFOOD
+        - BREAD/BAKERY
+        - DELI
+        - EGGS
+        - PREPARED FOODS
         features:
           lags:
           - 1
@@ -119,6 +129,11 @@ stages:
       hash: md5
       md5: 75e7987704e0b5e3cb97af0acd351100.dir
       size: 12775040
+      nfiles: 1
+    - path: data/serving
+      hash: md5
+      md5: e56295fecb5af228cc2408716704d343.dir
+      size: 118626
       nfiles: 1
     - path: reports/categories.json
       hash: md5

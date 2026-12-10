@@ -14,3 +14,12 @@ mlflow==3.17.2
 FLAML==2.7.0
 xgboost==2.1.4             # requis par flaml.automl (sans lui : "cannot import name AutoML")
 h2o==3.46.0.12
+# J3 : API (TP10), site web (TP11), tests
+fastapi==0.150.0
+uvicorn==0.54.0
+python-dotenv==1.2.4
+requests==2.34.2
+httpx==0.28.1
+trustme==1.2.1
+pytest==9.2.0
+Django==6.1.4

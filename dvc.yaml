@@ -22,9 +22,10 @@ stages:
   features:
     cmd: python src/features.py
     deps: [src/features.py, data/prepared, data/raw]
-    params: [features]
+    params: [features, cout.rayons_perissables]
     outs:
       - data/features
+      - data/serving
       - reports/categories.json:
           cache: false
   train:

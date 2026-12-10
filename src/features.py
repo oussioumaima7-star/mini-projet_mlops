@@ -3,6 +3,10 @@
 #   - ventes passees uniquement (S-1 et avant) : lags et moyennes mobiles  -> pas de fuite
 #   - ce qui est planifie pour S : promotions, jours ouverts, jours feries, jours de paie
 #   - contexte : prix du petrole de la semaine S-1, type et cluster du magasin
+# Sorties : data/features/features.parquet (semaines observees : entrainement, validation, test)
+#           data/serving/prochaine_semaine.parquet (J3) : les variables de la SEMAINE A PREVOIR
+#           (celle qui suit les dernieres ventes connues) pour chaque serie ; l'API y ajoute ce que
+#           le client fournit (promotions prevues, jours d'ouverture).
 import json
 import os
 
@@ -20,8 +24,9 @@ oil = pd.read_csv('data/raw/oil.csv', parse_dates=['date'])
 
 # --- 1. Grille complete serie x semaine : "S-1" doit etre la semaine du calendrier, meme absente
 semaines = np.sort(df['semaine'].unique())
+prochaine = semaines[-1] + np.timedelta64(7, 'D')         # la semaine a prevoir (J3) : S* = derniere + 1
 series = df[['magasin', 'rayon']].drop_duplicates()
-grille = series.merge(pd.DataFrame({'semaine': semaines}), how='cross')
+grille = series.merge(pd.DataFrame({'semaine': np.append(semaines, prochaine)}), how='cross')
 g = grille.merge(df, on=['magasin', 'rayon', 'semaine'], how='left')
 g = g.sort_values(['magasin', 'rayon', 'semaine']).reset_index(drop=True)
 par_serie = g.groupby(['magasin', 'rayon'], sort=False)
@@ -72,7 +77,7 @@ for h, nom in [(chome, 'jours_feries'), (evenement, 'jours_evenement'),
     g[nom] = g[nom].fillna(0).astype('int16')
 
 # Jours de paie du secteur public (le 15 et le dernier jour du mois) tombant dans la semaine
-jours = pd.date_range(semaines.min(), pd.Timestamp(semaines.max()) + pd.Timedelta(days=6))
+jours = pd.date_range(semaines.min(), pd.Timestamp(prochaine) + pd.Timedelta(days=6))
 paie = jours[(jours.day == 15) | jours.is_month_end]
 paie = pd.Series(1, index=paie.to_period('W-SUN').start_time).groupby(level=0).sum()
 g['jours_paie'] = g['semaine'].map(paie).fillna(0).astype('int16')
@@ -88,7 +93,8 @@ g['petrole_s1'] = (g['semaine'] - pd.Timedelta(weeks=1)).map(petrole)
 # --- 4. Magasin : type (A-E) et cluster ; variables categorielles
 g = g.merge(stores[['magasin', 'type_magasin', 'cluster', 'city', 'state']], on='magasin', how='left')
 
-# On ne garde que les semaines reellement observees (celles de prepare), avec leur jeu
+# La semaine a prevoir est mise de cote ; on ne garde que les semaines reellement observees
+a_prevoir = g[g['semaine'] == prochaine].copy()
 g = g[g['ventes'].notna()].reset_index(drop=True)
 
 # --- 5. Codes entiers fixes pour les categories (la meme table servira a l'API, J3)
@@ -101,5 +107,17 @@ json.dump(codes, open('reports/categories.json', 'w', encoding='utf-8'), indent=
 
 os.makedirs('data/features', exist_ok=True)
 g.to_parquet('data/features/features.parquet', index=False)
+
+# --- 6. Semaine a prevoir (API) : memes colonnes ; promo, promo_relative et jours_ouverts restent vides,
+#        c'est le client qui les fournit (promotions planifiees, jours d'ouverture prevus)
+perissables = set(P['cout']['rayons_perissables'])
+a_prevoir['perissable'] = a_prevoir['rayon'].isin(perissables).astype('int8')
+for c, valeurs in codes.items():
+    a_prevoir[f'{c}_code'] = a_prevoir[c].astype(str).map({v: i for i, v in enumerate(valeurs)}).astype('int16')
+a_prevoir = a_prevoir.drop(columns=['ventes', 'jeu', 'jours_observes'])[
+    [c for c in g.columns if c not in ('ventes', 'jeu', 'jours_observes')]]
+os.makedirs('data/serving', exist_ok=True)
+a_prevoir.to_parquet('data/serving/prochaine_semaine.parquet', index=False)
+print(f'serving : semaine a prevoir {pd.Timestamp(prochaine).date()}, {len(a_prevoir)} series')
 print(f'features : {len(g)} lignes, {g.shape[1]} colonnes')
 print(g.drop(columns=['ventes']).isna().mean().round(3)[lambda s: s > 0].to_string())

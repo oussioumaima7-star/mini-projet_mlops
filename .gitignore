@@ -11,6 +11,7 @@ certs/
 /data/raw
 /data/prepared
 /data/features
+/data/serving
 /models/
 
 # MLflow
