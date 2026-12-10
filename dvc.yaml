@@ -46,3 +46,16 @@ stages:
     metrics:
       - reports/metrics.json:
           cache: false
+  sensibilite:
+    cmd: python src/sensibilite.py
+    deps: [src/sensibilite.py, src/metriques.py, src/variables.py, src/modeles.py, models/model.pkl,
+           data/features]
+    params: [cout, commande]
+    outs:
+      - reports/sensibilite.csv:
+          cache: false
+      - reports/sensibilite.png:
+          cache: false
+    metrics:
+      - reports/sensibilite.json:
+          cache: false

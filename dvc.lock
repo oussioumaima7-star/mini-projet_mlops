@@ -264,3 +264,64 @@ stages:
       hash: md5
       md5: f7ec8f6e5edd436128055c7a3f25f0b7
       size: 1091
+  sensibilite:
+    cmd: python src/sensibilite.py
+    deps:
+    - path: data/features
+      hash: md5
+      md5: 75e7987704e0b5e3cb97af0acd351100.dir
+      size: 12775040
+      nfiles: 1
+    - path: models/model.pkl
+      hash: md5
+      md5: 5d8d8900deb07ead9a2003d04eda8e73
+      size: 8615863
+    - path: src/metriques.py
+      hash: md5
+      md5: bdef54a1ba2a54794e8b249c095a5f1c
+      size: 3481
+    - path: src/modeles.py
+      hash: md5
+      md5: b390e8afb4bff87b70aabae57997d643
+      size: 1627
+    - path: src/sensibilite.py
+      hash: md5
+      md5: ae3c15a10c793909d8f8a78c00c243a1
+      size: 4292
+    - path: src/variables.py
+      hash: md5
+      md5: f2b790602c7cb22e17efce1f470c7eeb
+      size: 1161
+    params:
+      params.yaml:
+        commande:
+          k_min: -0.2
+          k_max: 0.5
+          pas: 0.01
+        cout:
+          rupture: 2.0
+          invendu_perissable: 3.0
+          invendu_non_perissable: 0.3
+          rayons_perissables:
+          - PRODUCE
+          - DAIRY
+          - MEATS
+          - POULTRY
+          - SEAFOOD
+          - BREAD/BAKERY
+          - DELI
+          - EGGS
+          - PREPARED FOODS
+    outs:
+    - path: reports/sensibilite.csv
+      hash: md5
+      md5: e54664b349d7d3c54208b89b28cf21e1
+      size: 1290
+    - path: reports/sensibilite.json
+      hash: md5
+      md5: b63bb47323ff8447923fcde49df8085d
+      size: 250
+    - path: reports/sensibilite.png
+      hash: md5
+      md5: c4aadd92a89aa92403ff8dcceba0a93b
+      size: 46048

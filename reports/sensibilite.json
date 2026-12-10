@@ -1,0 +1,9 @@
+{
+  "semaines_test": 8,
+  "gain_mad_an_reference": 12779078,
+  "gain_pct_min": 0.2494,
+  "gain_pct_max": 0.5135,
+  "scenario_gain_min": "invendu_non_perissable x2",
+  "gain_sur_regle_ajustee_pct_min": 0.1597,
+  "gain_toujours_positif": true
+}
