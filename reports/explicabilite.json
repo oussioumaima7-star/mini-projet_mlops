@@ -1,0 +1,68 @@
+{
+  "version_champion": "18",
+  "lignes_test": 13411,
+  "cas": {
+    "magasin": 44,
+    "rayon": "DAIRY",
+    "semaine": "2017-08-07",
+    "ventes_reelles": 15996.0,
+    "regle_4_semaines": 18081.5,
+    "prevision": 16993.3,
+    "shap": {
+      "niveau_recent": 18082.5,
+      "facteur_moyen": 1.0014,
+      "facteurs_principaux": {
+        "ventes_s1": 1.3312,
+        "moy_4s": 0.7285,
+        "ventes_s4": 0.8002,
+        "rayon_code": 1.1826,
+        "ventes_s52": 1.1535,
+        "promo": 1.1308
+      },
+      "prevision_reconstituee": 16993.3
+    }
+  },
+  "shap_importance": {
+    "ventes_s1": 0.2596,
+    "moy_4s": 0.19,
+    "ventes_s4": 0.1501,
+    "rayon_code": 0.0977,
+    "moy_13s": 0.0781,
+    "promo_relative": 0.0572,
+    "ventes_s52": 0.0539,
+    "ventes_s3": 0.052,
+    "promo": 0.0426,
+    "ventes_s2": 0.0397
+  },
+  "lime": {
+    "regles_graine0_5000": {
+      "moy_4s > 2206.03": 9222.8,
+      "ventes_s1 > 2184.00": 2042.8,
+      "ventes_s4 > 2126.04": -1461.1,
+      "promo_relative > 0.99": 916.7,
+      "ecart_type_8s > 248.89": -873.0,
+      "promo > 22.00": 628.6
+    },
+    "regle_principale_identique_5_graines": {
+      "1000": true,
+      "5000": true
+    }
+  },
+  "equite": {
+    "perissable": {
+      "ecart_wmape_modele": 0.0362,
+      "ecart_wmape_regle": 0.0392,
+      "groupes_ou_modele_pire_que_regle": []
+    },
+    "type_magasin": {
+      "ecart_wmape_modele": 0.0471,
+      "ecart_wmape_regle": 0.0466,
+      "groupes_ou_modele_pire_que_regle": []
+    }
+  },
+  "garde_fou": {
+    "variable_principale": "ventes_s1",
+    "part": 0.227,
+    "respecte": true
+  }
+}

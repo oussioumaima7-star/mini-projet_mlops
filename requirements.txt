@@ -23,3 +23,9 @@ httpx==0.28.1
 trustme==1.2.1
 pytest==9.2.0
 Django==6.1.4
+
+# J4 : reentrainement hebdomadaire (TP7), explicabilite et equite (TP8) - memes versions que les TP
+prefect==3.9.2
+shap==0.54.1
+lime==0.2.0.1
+fairlearn==0.15.0
