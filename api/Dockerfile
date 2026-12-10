@@ -21,7 +21,9 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --default-timeout=120 --retries 10 -r requirements.txt
 
 # Le modele : la copie exportee du champion (exporter_modele.py), l'image ne depend pas du serveur MLflow
-COPY models/ ./models/
+# MODELES : dossier exporte par exporter_modele.py (defaut models/ = le champion ; J4 : models_v16/...)
+ARG MODELES=models
+COPY ${MODELES}/ ./models/
 COPY api/ ./api/
 
 # PRATIQUE 7 (TP10) : un utilisateur sans privileges, jamais root

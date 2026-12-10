@@ -29,3 +29,4 @@ db.sqlite3
 
 # Node-RED : dossier de travail local (le flux versionne est nodered/flows.json)
 /nodered/.userdir/
+/api/models_*/

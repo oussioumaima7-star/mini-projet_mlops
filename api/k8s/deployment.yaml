@@ -1,0 +1,63 @@
+# adapte de tp-mlops/fraude-api/k8s/deployment.yaml (TP9)
+# Ajouts : HTTPS (certificats montes depuis un Secret), cle d'API depuis un Secret (jamais dans ce fichier),
+# utilisateur non root impose, strategie de mise a jour progressive explicite.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ventes-api
+  annotations:
+    kubernetes.io/change-cause: "ventes-api:v18 (champion)"
+spec:
+  replicas: 2                        # nombre de copies souhaitees
+  revisionHistoryLimit: 5            # versions gardees pour kubectl rollout undo
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0              # jamais moins de 2 pods prets pendant la mise a jour
+      maxSurge: 1                    # un pod de la nouvelle version a la fois
+  selector:
+    matchLabels:
+      app: ventes-api                # les pods geres : ceux qui portent cette etiquette
+  template:                          # modele de chaque pod
+    metadata:
+      labels:
+        app: ventes-api
+    spec:
+      securityContext:
+        runAsNonRoot: true           # Kubernetes refuse de demarrer le pod si l'image tourne en root
+        runAsUser: 1000
+      containers:
+        - name: api
+          image: ventes-api:v18      # image construite depuis api/Dockerfile, chargee avec kind load
+          imagePullPolicy: IfNotPresent   # image locale, pas de telechargement
+          ports:
+            - containerPort: 8001
+          envFrom:
+            - secretRef:
+                name: ventes-api-env # API_KEY, LIMITE_PAR_MINUTE, ORIGINES_WEB (depuis api/.env)
+          volumeMounts:
+            - name: certs
+              mountPath: /app/certs
+              readOnly: true
+          lifecycle:
+            preStop:                 # avant l'arret : 5 s pour finir les requetes en cours
+              exec:
+                command: ["sleep", "5"]
+          readinessProbe:            # pas de trafic tant que /health ne repond pas (modele charge)
+            httpGet:
+              path: /health
+              port: 8001
+              scheme: HTTPS
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          resources:
+            requests:                # reserve pour chaque pod
+              cpu: "250m"
+              memory: "512Mi"
+            limits:                  # plafond a ne pas depasser (LightGBM + pandas : plus que le TP9)
+              cpu: "1"
+              memory: "1Gi"
+      volumes:
+        - name: certs
+          secret:
+            secretName: ventes-api-certs

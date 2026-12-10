@@ -1,0 +1,38 @@
+# adapte de tp-mlops/fraude-api/api/client.py (TP9) : interroge le Service en boucle pendant la mise a jour
+# et note la version du modele qui repond ; aucune requete ne doit echouer (maxUnavailable: 0, readinessProbe).
+# Reutilise l'image de l'API (Python et requests deja presents) : rien a telecharger.
+# verify=False : le certificat de test est emis pour localhost, pas pour le nom interne "ventes-api".
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client-rollout
+spec:
+  restartPolicy: Never
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+  containers:
+    - name: client
+      image: ventes-api:v18
+      imagePullPolicy: IfNotPresent
+      envFrom:
+        - secretRef:
+            name: ventes-api-env
+      env:
+        - name: DUREE
+          value: "150"
+      command: ["python", "-c"]
+      args:
+        - |
+          import os, time, requests, urllib3
+          urllib3.disable_warnings()
+          fin = time.time() + int(os.environ["DUREE"])
+          while time.time() < fin:
+              try:
+                  r = requests.get("https://ventes-api/v1/model-info", timeout=3, verify=False,
+                                   headers={"X-API-Key": os.environ["API_KEY"]})
+                  v = r.json().get("version_modele", "-") if r.ok else "-"
+                  print(time.strftime("%H:%M:%S"), r.status_code, v, flush=True)
+              except Exception as e:
+                  print(time.strftime("%H:%M:%S"), "ERREUR", type(e).__name__, flush=True)
+              time.sleep(1)

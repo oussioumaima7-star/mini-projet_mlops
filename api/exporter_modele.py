@@ -19,18 +19,25 @@ os.environ.setdefault('MLFLOW_DISABLE_AGENT_HINT', '1')
 import mlflow
 from mlflow import MlflowClient
 
-NOM, ALIAS = 'ventes', 'champion'
-SORTIE = 'api/models'
+import argparse                                   # noqa: E402
+
+# J4 : --version et --sortie servent a construire l'image d'une autre version (demonstration kind,
+# rolling update puis rollout undo). Sans option : le champion dans api/models (flow hebdomadaire).
+a = argparse.ArgumentParser()
+a.add_argument('--version', help='version du registre (defaut : celle qui porte l\'alias champion)')
+a.add_argument('--sortie', default='api/models')
+args = a.parse_args()
+NOM, ALIAS, SORTIE = 'ventes', 'champion', args.sortie
 
 mlflow.set_tracking_uri(os.environ.get('MLFLOW_TRACKING_URI', 'http://127.0.0.1:5000'))
 c = MlflowClient()
-v = c.get_model_version_by_alias(NOM, ALIAS)
+v = c.get_model_version(NOM, args.version) if args.version else c.get_model_version_by_alias(NOM, ALIAS)
 run = c.get_run(v.run_id)
 
 if os.path.exists(f'{SORTIE}/champion'):
     shutil.rmtree(f'{SORTIE}/champion')           # dossier genere par ce script, jamais edite a la main
 os.makedirs(SORTIE, exist_ok=True)
-mlflow.artifacts.download_artifacts(f'models:/{NOM}@{ALIAS}', dst_path=f'{SORTIE}/champion')
+mlflow.artifacts.download_artifacts(f'models:/{NOM}/{v.version}', dst_path=f'{SORTIE}/champion')
 shutil.copy('data/serving/prochaine_semaine.parquet', SORTIE)
 shutil.copy('reports/categories.json', SORTIE)
 

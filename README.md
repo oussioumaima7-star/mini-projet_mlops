@@ -133,3 +133,143 @@ python manage.py migrate
 python manage.py test                                  # 8 tests (l'API y est simulee)
 python manage.py runserver 127.0.0.1:8010 --insecure   # --insecure : styles de l'administration avec DEBUG=0
 ```
+
+## J4 — Exploitation
+
+### Architecture
+
+```mermaid
+flowchart LR
+    subgraph Donnees["Données (DVC, remote C:\dvcstore-ventes)"]
+        RAW[data/raw<br/>Favorita] --> PREP[prepare] --> FEAT[features] --> TRAIN[train] --> EVAL[evaluate]
+        PREP --> BASE[baseline]
+        EVAL --> SENS[sensibilite]
+    end
+    subgraph MLflow["MLflow (5000)"]
+        RUNS[(exécutions<br/>ventes, surveillance,<br/>explicabilite)]
+        REG[(registre ventes<br/>alias champion)]
+    end
+    TRAIN -- paramètres, tags --> RUNS
+    EVAL -- métriques, modèle accepté --> REG
+    subgraph Prefect["Prefect (4200) : chaque lundi 6 h"]
+        FLOW[reentrainement-ventes] -->|dvc repro| PREP
+        FLOW -->|WMAPE, PSI| SURV[surveillance]
+        FLOW -->|promotion| REG
+        FLOW -->|export| EXP[api/models]
+    end
+    SURV -- POST /alerte-derive --> NR[Node-RED (1880)<br/>alertes_derive.log]
+    EXP --> IMG[image Docker<br/>ventes-api, non root]
+    IMG --> K8S[kind : 2 pods<br/>rolling update, rollout undo]
+    IMG --> API[API FastAPI HTTPS (8001)<br/>clé, 429, journal]
+    WEB[Site Django (8010)<br/>chef de rayon, historique] -- HTTPS, X-API-Key, timeout 5 s --> API
+```
+
+### Réentraînement hebdomadaire (`flows/reentrainement.py`, d'après le TP7)
+
+Chaque cycle, chaque lundi à 6 h (déploiement Prefect `hebdo`, cron `0 6 * * 1`), enchaîne les étapes suivantes :
+1. Avancer `donnees.fin` au dernier dimanche reçu.
+2. Lancer `dvc repro` : l'entraînement et l'évaluation tournent, et le modèle est enregistré au registre s'il est accepté.
+3. Surveiller le **champion en service** sur la semaine reçue : WMAPE comparé à celui de la règle, et PSI des entrées et des prévisions par rapport aux 52 semaines précédentes.
+4. Alerter Node-RED si le PSI dépasse 0,2, si le WMAPE dépasse 10 %, ou si le modèle fait pire que la règle.
+5. Promouvoir le candidat s'il est accepté et que son coût ne dépasse pas celui du champion de plus de 1 %. Les deux coûts sont mesurés sur la même fenêtre de test, la plus récente.
+6. Réexporter le modèle pour l'API, puis écrire une ligne dans `reports/surveillance.csv` et dans MLflow (`surveillance`).
+
+Les données s'arrêtent au 2017-08-13. Chaque « lundi » est donc **simulé** : on livre une semaine de plus. Le cycle 0 (au 16 juillet, avec promotion forcée) remplace la v7 : celle-ci a vu des données jusqu'au 13 août et viendrait « du futur » pour les cycles de juillet. Les 4 cycles suivants sont exécutés **par le déploiement planifié** (`flows/demo_cycles.ps1`) :
+
+| Ventes reçues jusqu'au | Champion en service | WMAPE de la semaine (règle) | PSI max | Alerte | Décision |
+|---|---|---|---|---|---|
+| 2017-07-16 (cycle 0) | v7 | 6,51 % (8,27 %) | 0,048 | — | v14 promue (mise en service) |
+| 2017-07-23 | v14 | 7,00 % (8,00 %) | 0,103 (promo relative) | — | v15 promue (3,60 M contre 3,94 M MAD) |
+| 2017-07-30 | v15 | **8,80 % (7,51 %)** | **0,169** (promo relative) | **pire que la règle → Node-RED** | v16 **gardée hors service** (3,72 M contre 3,67 M MAD) |
+| 2017-08-06 | v15 | 8,56 % (9,79 %) | 0,053 | — | v17 promue |
+| 2017-08-13 | v17 | 8,46 % (14,56 %) | 0,021 | — | v18 promue |
+
+- Toutes les branches du flow ont été parcourues : promotion, refus d'un candidat plus cher, alerte reçue par Node-RED (`reports/alertes_derive.log`).
+- Aucun PSI ne dépasse le seuil de 0,2. Mais celui de la **promotion relative** monte à 0,169 (zone « à surveiller », de 0,1 à 0,2) la semaine du 24 juillet, celle où le modèle a fait pire que la règle. Un plan promotionnel inhabituel explique la mauvaise semaine. Avec un seuil à 0,15, la dérive aurait été signalée en même temps que la perte de performance : c'est un réglage à discuter avec le métier.
+- Au dernier cycle, les entrées (code, données, paramètres) étaient identiques à celles de la v7. DVC a donc **restauré l'entraînement depuis son cache** (`Stage 'train' is cached`) au lieu de le refaire : la v18 est exactement le modèle de la v7, avec le même coût, 3 891 714 MAD.
+
+```powershell
+prefect server start                                                         # 4200
+node-red --userDir nodered/.userdir --port 1880 "$PWD\nodered\flows.json"    # 1880
+python flows/reentrainement.py 2017-07-16 --forcer                           # cycle 0
+.\flows\demo_cycles.ps1                                                      # deploiement planifie + 4 cycles
+```
+
+### Explicabilité, équité, fiche modèle (`src/expliquer.py`, d'après le TP8)
+
+Le détail est dans [MODEL_CARD.md](MODEL_CARD.md), qui est aussi journalisée dans MLflow (`explicabilite`).
+
+- **SHAP** : chaque contribution est un facteur qui multiplie la moyenne des 4 dernières semaines. La promotion a un effet croissant : de ×0,85 sans la promotion habituelle à ×1,4 avec 3 à 5 fois plus de promotion.
+- **LIME** : l'explication est stable sur 5 graines et 2 tailles de voisinage.
+- **Fairlearn** : le modèle bat la règle dans chaque groupe (périssables ou non, types de magasin A à E), sans creuser l'écart entre les groupes.
+
+### Gain en dirhams et sensibilité (étape DVC `sensibilite`)
+
+Les coûts unitaires sont ceux du cadrage : rupture 2 MAD, invendu périssable 3 MAD, invendu non périssable 0,3 MAD. Avec ces coûts, le modèle économise **1 966 012 MAD sur les 8 semaines de test, soit environ 12,8 M MAD par an**, c'est-à-dire 33,6 % du coût des commandes de la règle actuelle.
+
+Les coûts sont des hypothèses. On fait donc varier chacun d'eux de ×0,5 à ×2, puis tous ensemble. La marge k est recalibrée sur la validation dans chaque scénario :
+
+| Scénario | Gain contre la règle actuelle | Par an | Contre la règle + même marge k |
+|---|---|---|---|
+| Référence du cadrage | −33,6 % | 12,8 M MAD | −19,1 % |
+| Rupture ×0,5 / ×2 | −37,1 % / −38,6 % | 10,0 / 23,2 M MAD | −19,7 % / −16,0 % |
+| Invendu périssable ×0,5 / ×2 | −28,4 % / −44,4 % | 9,0 / 22,5 M MAD | −17,2 % / −20,0 % |
+| Invendu non périssable ×0,5 / ×2 | −42,2 % / **−24,9 %** | 15,4 / 10,3 M MAD | −18,4 % / −18,9 % |
+| Tous ×0,5 / tous ×2 | −33,6 % / −33,6 % | 6,4 / 25,6 M MAD | −19,1 % |
+| Rupture ×0,5, invendus ×2 | −48,5 % | 20,9 M MAD | −18,8 % |
+| Rupture ×2, invendus ×0,5 | −51,4 % | 26,7 M MAD | −17,0 % |
+
+**Le gain reste positif dans les 11 scénarios**, de −24,9 % à −51,4 %. Même contre la règle corrigée de la même marge k, le modèle gagne de 16 % à 20 % : cette part revient à la prévision elle-même. Quand tous les coûts sont multipliés par un même facteur, le pourcentage ne change pas, puisque le coût est proportionnel : c'est un contrôle de cohérence.
+
+### Déploiement kind, mise à jour progressive et retour arrière (`api/k8s/`, d'après le TP9)
+
+- **Deux images**, qui ne diffèrent que par leur couche modèle (construites en 15 s grâce au cache) :
+  - `ventes-api:v18`, le champion ;
+  - `ventes-api:v16`, le candidat **refusé** par le flow du 30 juillet parce qu'il était plus cher.
+- **Le scénario** : on déploie la v16 par erreur, on le constate avec `/v1/model-info`, puis `kubectl rollout undo` rétablit la v18.
+- **Secrets** : la clé d'API (avec seulement les 3 variables utiles à l'API) et les certificats HTTPS sont des Secrets Kubernetes créés depuis `.env` et `certs/`. Aucun secret n'apparaît dans les manifestes.
+- **Sécurité des pods** : `runAsNonRoot` est imposé, et `kubectl exec … -- id` donne `uid=1000(app)`.
+- **Aucune interruption** : avec `maxUnavailable: 0`, `maxSurge: 1`, une `readinessProbe` HTTPS sur `/health` et un `preStop` de 5 s, aucune requête ne doit échouer.
+
+Mesure : un client tourne **dans le cluster** (`client.yaml`) et interroge le Service une fois par seconde pendant toute la démonstration.
+
+| Phase | Versions vues par le client |
+|---|---|
+| Avant la mise à jour | v18 |
+| `set image` v16 (~28 s) | v18 et v16 en alternance |
+| Après la mise à jour | v16 |
+| `rollout undo` (~20 s) | v16 et v18 en alternance |
+| Après le retour arrière | v18 |
+| **Total** | **137 requêtes, 137 réponses 200, aucune erreur** |
+
+```powershell
+cd api
+python exporter_modele.py --version 16 --sortie api/models_v16     # depuis la racine
+docker build -t ventes-api:v18 . ; docker build --build-arg MODELES=models_v16 -t ventes-api:v16 .
+kind create cluster --name ventes
+kind load docker-image ventes-api:v18 ventes-api:v16 --name ventes
+.\k8s\demo_rollout.ps1
+kubectl --context=kind-ventes rollout history deployment/ventes-api
+```
+
+Le retour arrière existe à deux niveaux :
+- **dans le registre MLflow** : `python src/retour_arriere.py` remet l'alias `champion` sur la version précédente (J2) ;
+- **dans le déploiement** : `kubectl rollout undo` remet l'image précédente.
+
+## Déclaration d'usage de l'IA
+
+Ce projet a été réalisé avec l'assistant de programmation **Claude Code** (Anthropic), utilisé dans VS Code.
+
+- **Ce que l'assistant a fait** :
+  - parcourir le code des TP 1 à 11 et en dresser l'inventaire (`docs/INVENTAIRE_TP.md`) ;
+  - proposer puis écrire le code (pipeline DVC, modèle, API, site Django, flow Prefect, surveillance, explicabilité, manifestes Kubernetes), en adaptant les fichiers des TP, dont l'origine est indiquée en tête de chaque fichier ;
+  - lancer les commandes, lire les résultats et rédiger la documentation (README, CADRAGE.md, MODEL_CARD.md, rapports).
+- **Ce que le binôme a fait** :
+  - fixer le sujet, les contraintes et les règles de travail (`CLAUDE.md`) ;
+  - valider chaque étape avant de passer à la suivante ;
+  - vérifier les résultats, et s'approprier chaque choix pour pouvoir le défendre.
+- **Contrôles** :
+  - chaque chiffre du dépôt vient d'une exécution (sorties DVC, MLflow, Prefect, tests) et non de l'assistant ;
+  - quand un résultat contredisait une affirmation (première mesure de latence sans chauffe, ou valeurs de PSI mal recopiées), la mesure a été refaite et le texte corrigé ;
+  - tous les secrets ont été générés pour ce projet et ne sont pas versionnés.
+- **Limites** : l'assistant peut se tromper. Les hypothèses métier, en particulier les coûts en MAD, restent à valider avec l'enseigne.

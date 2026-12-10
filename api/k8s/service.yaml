@@ -1,0 +1,11 @@
+# adapte de tp-mlops/fraude-api/k8s/service.yaml (TP9)
+apiVersion: v1
+kind: Service
+metadata:
+  name: ventes-api                   # nom utilise dans le cluster : https://ventes-api
+spec:
+  selector:
+    app: ventes-api                  # envoie le trafic aux pods qui portent cette etiquette
+  ports:
+    - port: 443                      # port du Service
+      targetPort: 8001               # port du conteneur (HTTPS)
