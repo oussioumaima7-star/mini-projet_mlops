@@ -62,9 +62,20 @@ def test_donnees_invalides_422(champ, valeur):
     assert r.status_code == 422
 
 
-def test_champ_manquant_422():
-    corps = {k: v for k, v in CAS.items() if k != "promo"}
+@pytest.mark.parametrize("champ", ["magasin", "rayon", "semaine"])
+def test_champ_obligatoire_manquant_422(champ):
+    corps = {k: v for k, v in CAS.items() if k != champ}
     assert client.post("/v1/predict", json=corps, headers=CLE).status_code == 422
+
+
+def test_promo_absente_reprend_la_semaine_derniere():   # defaut explicite : le plan promo se reconduit
+    corps = {k: v for k, v in CAS.items() if k != "promo"}
+    r = client.post("/v1/predict", json=corps, headers=CLE)
+    assert r.status_code == 200
+    attendu = main.A_PREVOIR.loc[(44, "GROCERY I"), "promo_s1"]
+    assert r.json()["promo"] == int(attendu)
+    explicite = client.post("/v1/predict", json=dict(CAS, promo=int(attendu)), headers=CLE).json()
+    assert r.json()["prevision"] == explicite["prevision"]
 
 
 def test_sans_cle_401():
@@ -88,6 +99,9 @@ def test_predict_magasin():                 # les rayons tenus par le magasin, t
     assert len(d["lignes"]) == len(main.A_PREVOIR.loc[44])         # 30 a 33 rayons selon le magasin
     assert d["total_commande_conseillee"] == pytest.approx(
         sum(x["commande_conseillee"] for x in d["lignes"]), abs=1)
+    promos = {x["rayon"]: x["promo"] for x in d["lignes"]}
+    assert promos["GROCERY I"] == 50                                # fournie
+    assert promos["DAIRY"] == int(main.A_PREVOIR.loc[(44, "DAIRY"), "promo_s1"])   # absente : semaine derniere
 
 
 def test_predict_magasin_ferme():

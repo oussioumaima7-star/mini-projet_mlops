@@ -84,7 +84,9 @@ class Demande(BaseModel):                             # une commande : un magasi
     magasin: int = Field(ge=1, le=54, description="numero du magasin (1 a 54)")
     rayon: Rayon = Field(description="un des 33 rayons")
     semaine: dt.date = Field(description="lundi de la semaine a commander")
-    promo: int = Field(ge=0, le=100_000, description="articles du rayon en promotion cette semaine")
+    promo: int | None = Field(default=None, ge=0, le=100_000,
+                              description="articles du rayon en promotion cette semaine "
+                                          "(absent : ceux de la semaine derniere)")
     jours_ouverts: int = Field(default=7, ge=0, le=7, description="jours d'ouverture prevus (0 = ferme)")
 
     @field_validator("semaine")
@@ -97,7 +99,8 @@ class DemandeMagasin(BaseModel):                      # les commandes de tous le
     model_config = ConfigDict(extra="forbid")
     magasin: int = Field(ge=1, le=54)
     semaine: dt.date
-    promos: dict[Rayon, int] = Field(default_factory=dict, description="promo par rayon (0 si absent)")
+    promos: dict[Rayon, int] = Field(default_factory=dict,
+                                     description="promo par rayon (absent : celle de la semaine derniere)")
     jours_ouverts: int = Field(default=7, ge=0, le=7)
 
     @field_validator("semaine")
@@ -118,6 +121,7 @@ class Ligne(BaseModel):
     magasin: int
     rayon: str
     semaine: dt.date
+    promo: int = Field(description="promo utilisee pour la prevision (fournie, ou celle de la semaine derniere)")
     prevision: float = Field(description="ventes prevues (unites)")
     commande_conseillee: float = Field(description="prevision x (1 + k du groupe) : cout le plus bas")
     regle_4_semaines: float = Field(description="ce que commanderait la regle actuelle")
@@ -171,14 +175,17 @@ async def erreur_interne(request: Request, exc: Exception):
 
 
 # --- Le calcul
-def prevoir(magasin: int, promos: dict[str, int], jours_ouverts: int) -> list[Ligne]:
-    """Prevision, commande conseillee et regle des 4 semaines pour les rayons demandes d'un magasin."""
+def prevoir(magasin: int, promos: dict[str, int | None], jours_ouverts: int) -> list[Ligne]:
+    """Prevision, commande conseillee et regle des 4 semaines pour les rayons demandes d'un magasin.
+    Une promo a None est remplacee par celle de la semaine derniere (promo_s1) : sans cela, un rayon
+    habituellement en promotion serait prevu comme s'il n'en avait aucune, donc trop bas."""
     try:
         x = A_PREVOIR.loc[magasin].loc[list(promos)].copy()
     except KeyError:
         raise HTTPException(status_code=404, detail="aucun historique pour ce magasin et ce rayon "
                                                     "(rayon non tenu)") from None
-    x["promo"] = [promos[r] for r in x.index]                     # ce que le client fournit
+    habituelle = x["promo_s1"].fillna(0)
+    x["promo"] = [habituelle[r] if promos[r] is None else promos[r] for r in x.index]
     x["promo_relative"] = x["promo"] / (x["promo_moy_4s"] + 1)    # meme formule que src/features.py
     x["jours_ouverts"] = jours_ouverts
     x["magasin"] = magasin
@@ -188,10 +195,10 @@ def prevoir(magasin: int, promos: dict[str, int], jours_ouverts: int) -> list[Li
     else:
         prev = np.clip(modele.predict(x.reset_index()[VARIABLES].astype("float64")), 0, None)
     k = np.where(x["perissable"].to_numpy() == 1, K["perissable"], K["non_perissable"])
-    return [Ligne(magasin=magasin, rayon=r, semaine=SEMAINE, prevision=round(float(p), 1),
+    return [Ligne(magasin=magasin, rayon=r, semaine=SEMAINE, promo=int(pr), prevision=round(float(p), 1),
                   commande_conseillee=round(float(p * (1 + kk)), 1), regle_4_semaines=round(float(g), 1),
                   magasin_ferme=jours_ouverts == 0)
-            for r, p, kk, g in zip(x.index, prev, k, regle)]
+            for r, pr, p, kk, g in zip(x.index, x["promo"], prev, k, regle)]
 
 
 # --- 4. Routes versionnees
@@ -223,7 +230,7 @@ def predict_magasin(d: DemandeMagasin):
     if d.magasin not in A_PREVOIR.index.get_level_values(0):
         raise HTTPException(status_code=404, detail="aucun historique pour ce magasin")
     rayons = A_PREVOIR.loc[d.magasin].index.tolist()               # les rayons tenus par ce magasin
-    promos = {r: 0 for r in rayons} | {r.value: v for r, v in d.promos.items() if r.value in rayons}
+    promos = {r: None for r in rayons} | {r.value: v for r, v in d.promos.items() if r.value in rayons}
     lignes = prevoir(d.magasin, promos, d.jours_ouverts)
     rid = uuid.uuid4().hex[:8]
     journal.info("prediction id=%s version=%s lignes=%d duree_ms=%.1f",
