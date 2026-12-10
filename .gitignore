@@ -26,3 +26,6 @@ db.sqlite3
 .pytest_cache/
 *.tar
 /api/models/
+
+# Node-RED : dossier de travail local (le flux versionne est nodered/flows.json)
+/nodered/.userdir/

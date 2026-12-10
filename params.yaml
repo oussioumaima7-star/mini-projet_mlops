@@ -40,3 +40,10 @@ commande:                    # regle de commande = prevision x (1 + k), k par gr
 validation:
   seuil_wmape: 0.073         # critere de succes : 15 % de mieux que la regle (~8,6 %)
   gain_cout_min: 0.10        # et au moins 10 % de cout en moins que la regle (CADRAGE.md, section 7)
+
+surveillance:                # flow Prefect hebdomadaire (flows/reentrainement.py) ; aucune etape DVC n'en depend
+  semaines_reference: 52     # PSI : la semaine arrivee comparee aux 52 semaines precedentes
+  seuil_psi: 0.2             # PSI > 0,2 : derive importante (convention usuelle ; 0,1-0,2 : a surveiller)
+  seuil_wmape_semaine: 0.10  # WMAPE du champion sur la semaine arrivee au-dela duquel on alerte
+  tolerance_promotion: 0.01  # le candidat est promu si son cout <= cout du champion x (1 + 1 %)
+  alerte_url: http://127.0.0.1:1880/alerte-derive   # Node-RED (http in, POST)

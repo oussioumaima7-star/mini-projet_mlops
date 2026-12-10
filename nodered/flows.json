@@ -1,0 +1,106 @@
+[
+  {
+    "id": "a1e0de1ae0000001",
+    "type": "tab",
+    "label": "Alerte de derive (projet 21)",
+    "disabled": false,
+    "info": "Adapte de tp-mlops/nodered/flows.json (TP7). Recoit le POST du flow Prefect reentrainement-ventes quand la surveillance hebdomadaire leve une alerte (PSI > 0,2 ou WMAPE degrade), l'horodate, l'affiche et l'ecrit dans reports/alertes_derive.log."
+  },
+  {
+    "id": "a1e0de1ae0000002",
+    "type": "http in",
+    "z": "a1e0de1ae0000001",
+    "name": "POST /alerte-derive",
+    "url": "/alerte-derive",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 150,
+    "y": 100,
+    "wires": [["a1e0de1ae0000003", "a1e0de1ae0000006"]]
+  },
+  {
+    "id": "a1e0de1ae0000003",
+    "type": "change",
+    "z": "a1e0de1ae0000001",
+    "name": "Horodater l'alerte",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "$now() & ' ALERTE derive, semaine du ' & payload.semaine & ' (champion v' & payload.version_champion & ', WMAPE ' & $string($round(payload.wmape * 100, 2)) & ' %, regle ' & $string($round(payload.wmape_regle * 100, 2)) & ' %) : ' & $join(payload.alertes, ' ; ')",
+        "tot": "jsonata"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 390,
+    "y": 100,
+    "wires": [["a1e0de1ae0000004", "a1e0de1ae0000005"]]
+  },
+  {
+    "id": "a1e0de1ae0000004",
+    "type": "debug",
+    "z": "a1e0de1ae0000001",
+    "name": "Alerte derive",
+    "active": true,
+    "tosidebar": true,
+    "console": true,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload",
+    "statusType": "auto",
+    "x": 630,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "a1e0de1ae0000005",
+    "type": "file",
+    "z": "a1e0de1ae0000001",
+    "name": "reports/alertes_derive.log",
+    "filename": "reports/alertes_derive.log",
+    "filenameType": "str",
+    "appendNewline": true,
+    "createDir": true,
+    "overwriteFile": "false",
+    "encoding": "utf8",
+    "x": 660,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "a1e0de1ae0000006",
+    "type": "change",
+    "z": "a1e0de1ae0000001",
+    "name": "Accuse de reception",
+    "rules": [
+      {"t": "set", "p": "payload", "pt": "msg", "to": "{\"recue\": true}", "tot": "json"},
+      {"t": "set", "p": "statusCode", "pt": "msg", "to": "200", "tot": "num"}
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 400,
+    "y": 200,
+    "wires": [["a1e0de1ae0000007"]]
+  },
+  {
+    "id": "a1e0de1ae0000007",
+    "type": "http response",
+    "z": "a1e0de1ae0000001",
+    "name": "200 au flow Prefect",
+    "statusCode": "",
+    "headers": {},
+    "x": 640,
+    "y": 200,
+    "wires": []
+  }
+]
