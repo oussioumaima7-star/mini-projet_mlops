@@ -1,0 +1,16 @@
+# adapte de tp-mlops/tp10-api/requirements.txt (TP10)
+# Dependances de l'image Docker de l'API, et rien d'autre (pas de DVC, FLAML, H2O, Django...).
+# Versions identiques au .venv, et a celles enregistrees avec le modele (models/champion/requirements.txt).
+fastapi==0.150.0
+uvicorn==0.54.0
+pydantic==2.14.4
+# mlflow-skinny : le meme code de chargement (pyfunc, flavor sklearn) que mlflow, sans le serveur ni l'interface
+mlflow-skinny==3.17.2
+cloudpickle==3.1.3
+lightgbm==4.7.0
+scikit-learn==1.9.1
+scipy==1.18.1
+numpy==2.5.4
+pandas==3.1.0
+pyarrow==25.0.1
+psutil==7.2.2

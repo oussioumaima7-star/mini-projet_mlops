@@ -1,0 +1,12 @@
+# adapte de tp-mlops/tp10-api/.dockerignore (TP10)
+# Jamais de secret dans l'image : .env (cle d'API) et certs/ (cle privee TLS) sont fournis au lancement.
+.env
+certs
+tests
+.pytest_cache
+**/__pycache__
+appel.py
+exporter_modele.py
+generer_certs.py
+mesurer_latence.ps1
+verifier_cors.py
