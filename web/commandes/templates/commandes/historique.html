@@ -1,0 +1,17 @@
+{% extends "commandes/base.html" %}
+{% load humanize %}
+{% block titre %}Historique des commandes conseillees{% endblock %}
+{% block contenu %}
+  <h2>Historique des commandes conseillees</h2>
+  <p class="meta">Les 200 dernieres lignes. Elles seront comparees aux ventes reelles pour surveiller le modele.</p>
+  <table>
+    <thead><tr><th>Date</th><th>Magasin</th><th>Semaine</th><th>Rayon</th><th>Promo</th><th>Prevision</th>
+               <th>Commande</th><th>Regle 4 sem.</th><th>Modele</th><th>Reference</th></tr></thead>
+    <tbody>{% for c in commandes %}
+      <tr><td>{{ c.date|date:"d/m/Y H:i" }}</td><td>{{ c.magasin }}</td><td>{{ c.semaine|date:"d/m/Y" }}</td>
+          <td>{{ c.rayon }}</td><td>{{ c.promo }}</td><td>{{ c.prevision|floatformat:0|intcomma }}</td>
+          <td>{{ c.commande_conseillee|floatformat:0|intcomma }}</td><td>{{ c.regle_4_semaines|floatformat:0|intcomma }}</td>
+          <td>{{ c.version_modele }}</td><td>{{ c.id_requete }}</td></tr>
+    {% empty %}<tr><td colspan="10">Aucune commande pour l'instant.</td></tr>{% endfor %}</tbody>
+  </table>
+{% endblock %}

@@ -1,0 +1,28 @@
+{# adapte de tp-mlops/tp11-projet/web_django/fraude/templates/fraude/verifier.html (TP11) #}
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>{% block titre %}Commandes conseillees{% endblock %}</title>
+<style>
+ body{font-family:Calibri,Arial,sans-serif;background:#F2F5FB;color:#22304F;margin:0}
+ header{background:#1B2A5B;color:#fff;padding:14px 28px;font-size:20px;font-weight:bold}
+ header small{color:#7FE3CD;font-weight:normal;margin-left:10px}
+ header nav{float:right;font-size:15px;font-weight:normal}
+ header nav a{color:#fff;margin-left:18px}
+ main{max-width:900px;margin:24px auto;background:#fff;border:1px solid #E2E7F2;padding:22px 28px}
+ label{display:block;margin-top:12px;font-weight:bold}
+ input,select{width:100%;padding:7px;font-size:16px;box-sizing:border-box}
+ .helptext{color:#5A6A8A;font-size:13px}
+ button{margin-top:18px;background:#00B396;color:#fff;border:0;padding:10px 22px;font-size:16px}
+ .errorlist{color:#B03E38;margin:4px 0;padding-left:18px}
+ .ok{background:#D6F1EA;color:#0B4F47;padding:12px;margin-top:16px}
+ .alerte{background:#FDF1F0;color:#B03E38;padding:12px;margin-top:16px}
+ .horsligne{background:#FFF6E0;color:#6B4E00;padding:12px;margin-top:12px}
+ table{border-collapse:collapse;width:100%;margin-top:12px;font-size:15px}
+ th,td{border-bottom:1px solid #E2E7F2;padding:5px 8px;text-align:right}
+ th:first-child,td:first-child{text-align:left}
+ tfoot td{font-weight:bold}
+ .meta{color:#5A6A8A;font-size:13px;margin-top:8px}
+</style></head>
+<body><header>Commandes conseillees <small>prevision des ventes par rayon</small>
+<nav><a href="{% url 'commander' %}">Commander</a><a href="{% url 'historique' %}">Historique</a>
+<a href="/admin/">Administration</a></nav></header>
+<main>{% block contenu %}{% endblock %}</main></body></html>

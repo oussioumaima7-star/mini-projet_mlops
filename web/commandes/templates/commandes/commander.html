@@ -1,0 +1,52 @@
+{% extends "commandes/base.html" %}
+{% load humanize %}
+{% block contenu %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button>Calculer la commande</button>
+  </form>
+
+  {% if erreur %}<div class="alerte">{{ erreur }}</div>{% endif %}
+
+  {% if derniere %}
+  <div class="horsligne">
+    <b>Mode hors ligne</b> : derniere commande conseillee pour ce choix, calculee le
+    {{ derniere.date|date:"d/m/Y \à H:i" }} pour la semaine du {{ derniere.semaine|date:"d/m/Y" }}
+    (modele {{ derniere.version_modele }}, reference {{ derniere.id_requete }}).
+    <table>
+      <thead><tr><th>Rayon</th><th>Promo</th><th>Prevision</th><th>Commande conseillee</th><th>Regle 4 semaines</th></tr></thead>
+      <tbody>{% for l in derniere.lignes %}
+        <tr><td>{{ l.rayon }}</td><td>{{ l.promo }}</td><td>{{ l.prevision|floatformat:0|intcomma }}</td>
+            <td>{{ l.commande_conseillee|floatformat:0|intcomma }}</td><td>{{ l.regle_4_semaines|floatformat:0|intcomma }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  {% elif hors_ligne %}
+  <div class="horsligne"><b>Mode hors ligne</b> : aucune commande conseillee enregistree pour ce choix.</div>
+  {% endif %}
+
+  {% if resultat %}
+  <div class="ok">
+    Commande conseillee pour la semaine du {{ resultat.lignes.0.semaine }} :
+    <b>{{ resultat.total_commande_conseillee|floatformat:0|intcomma }}</b> unites
+    (la regle des 4 semaines commanderait {{ resultat.total_regle_4_semaines|floatformat:0|intcomma }}).
+  </div>
+  <table>
+    <thead><tr><th>Rayon</th><th>Promo</th><th>Prevision</th><th>Commande conseillee</th>
+               <th>Regle 4 semaines</th><th>Ecart</th></tr></thead>
+    <tbody>{% for l in resultat.lignes %}
+      <tr><td>{{ l.rayon }}{% if l.magasin_ferme %} (ferme){% endif %}</td><td>{{ l.promo }}</td>
+          <td>{{ l.prevision|floatformat:0|intcomma }}</td><td><b>{{ l.commande_conseillee|floatformat:0|intcomma }}</b></td>
+          <td>{{ l.regle_4_semaines|floatformat:0|intcomma }}</td><td>{{ l.ecart|floatformat:0|intcomma }}</td></tr>
+    {% endfor %}</tbody>
+    {% if resultat.lignes|length > 1 %}
+    <tfoot><tr><td>Total</td><td></td><td></td><td>{{ resultat.total_commande_conseillee|floatformat:0|intcomma }}</td>
+               <td>{{ resultat.total_regle_4_semaines|floatformat:0|intcomma }}</td><td>{{ resultat.total_ecart|floatformat:0|intcomma }}</td></tr></tfoot>
+    {% endif %}
+  </table>
+  <p class="meta">Modele {{ resultat.version_modele }} - reference {{ resultat.id_requete }}
+     (a citer en cas de reclamation : elle figure dans le journal de l'API).
+     Commande conseillee = prevision x (1 + marge du groupe de rayons), marge choisie pour le cout le plus bas.</p>
+  {% endif %}
+{% endblock %}
