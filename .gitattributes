@@ -1,0 +1,12 @@
+# Fins de ligne LF partout, y compris dans un clone Windows (core.autocrlf=true convertirait en CRLF).
+# Raison : dvc.lock enregistre le md5 des scripts (src/*.py, params.yaml...). Un clone en CRLF a d'autres
+# md5 : "dvc status" les croit modifies et tout le pipeline serait relance sans raison.
+* text=auto eol=lf
+
+# Fichiers binaires : jamais convertis
+*.png binary
+*.jpg binary
+*.pdf binary
+*.docx binary
+*.parquet binary
+*.pkl binary
