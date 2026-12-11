@@ -59,7 +59,15 @@ dvc repro                                    # prepare -> baseline -> features -
 dvc metrics show                             # WMAPE test 6,89 % ; cout 3 891 714 MAD contre 5 857 726 pour la regle
 ```
 
-Le pipeline complet prend environ 5 minutes sur le poste de développement. Un second `dvc repro`, sans changement, ne relance rien : c'est le cache.
+Sans serveur MLflow, on peut aussi rediriger les exécutions vers un simple fichier SQLite :
+`$env:MLFLOW_TRACKING_URI = "sqlite:///$($PWD.Path.Replace('\','/'))/mlflow.db"` avant `dvc repro`.
+
+**Vérifié le 2026-12-11** sur un clone neuf du dépôt, avec un environnement neuf créé depuis `requirements-lock.txt`, les données Kaggle et MLflow en SQLite :
+- `dvc status data/raw.dvc` confirme que les données sont les mêmes ;
+- `dvc repro` passe en entier, en **2 minutes** ;
+- on retrouve **exactement** les chiffres du dépôt : WMAPE test 6,89 %, coût 3 891 714 MAD contre 5 857 726 MAD, gain de 1 966 012 MAD, modèle accepté, et la même analyse de sensibilité.
+
+Cet essai a révélé que des fins de ligne différentes (CRLF/LF) faisaient passer les scripts pour modifiés dans un clone. C'est corrigé par `.gitattributes`. Un second `dvc repro`, sans changement, ne relance rien : c'est le cache.
 
 ## J3 — Service
 
