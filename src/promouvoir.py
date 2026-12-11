@@ -6,6 +6,7 @@
 # il depend du serveur Java H2O et perd ses modeles a chaque redemarrage (constate au TP6).
 # Usage : python src/promouvoir.py            -> choisit et promeut
 #         python src/promouvoir.py --voir     -> affiche le classement sans rien changer
+import json
 import os
 import sys
 
@@ -24,6 +25,12 @@ runs = mlflow.search_runs(experiment_names=['ventes'],
 # H2O exclu ici (et non dans le filtre MLflow : les executions sans parametre "outil" en seraient ecartees)
 if 'params.outil' in runs:
     runs = runs[runs['params.outil'].fillna('') != 'h2o']
+# J4 : le flow hebdomadaire evalue des modeles sur d'autres fenetres (donnees.fin anterieures) ; leurs couts
+# de validation ne sont pas comparables. On ne garde que les executions evaluees sur la fenetre ACTUELLE,
+# reconnue au cout de la regle des 4 semaines sur leur test (identique pour une meme fenetre).
+REF = json.load(open('reports/baseline.json', encoding='utf-8'))['test']['cout_mad']
+if 'metrics.regle_test_cout_mad' in runs:
+    runs = runs[runs['metrics.regle_test_cout_mad'].round() == round(REF)]
 if runs.empty:
     raise SystemExit('aucun modele accepte : rien a promouvoir')
 colonnes = ['tags.mlflow.runName', 'metrics.validation_cout_mad', 'metrics.validation_wmape',
