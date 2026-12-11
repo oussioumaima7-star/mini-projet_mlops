@@ -4,6 +4,9 @@ Toutes les commandes se lancent depuis la racine du projet, en PowerShell.
 
 ## Avant d'entrer dans la salle
 1. Lancer Docker Desktop, puis `.\demarrer.ps1`. Il ouvre MLflow (5000), Prefect (4200) et le déploiement hebdomadaire, Node-RED (1880), l'API dans Docker (8001) et le site Django (8010).
+   - **Durée** : environ 1 min 30 depuis zéro, d'après l'essai du 2026-12-11. Le déploiement `hebdo` passe à *Ready* environ 1 min plus tard.
+   - **Relance** : le script peut être relancé sans risque. Un service déjà lancé n'est pas lancé une deuxième fois. Seul le conteneur de l'API est recréé.
+   - **Onglet Prefect** : la page *Deployments* montre aussi `hebdomadaire`, qui est le flow fraude du TP7, car le serveur Prefect est partagé avec les TP. Il ne fait pas partie du projet.
 2. Vérifier que tout répond :
    - `cd api ; python appel.py GET https://127.0.0.1:8001/health ; cd ..` doit renvoyer 200 et `modele_charge: true` ;
    - `dvc status` doit afficher « Data and pipelines are up to date ».
