@@ -4,12 +4,14 @@
 #   2. schema d'entree Pydantic borne : magasin 1-54, rayon parmi les 33, promo >= 0, semaine a prevoir
 #   3. schema de sortie : prevision, commande conseillee, regle des 4 semaines, version_modele, id_requete
 #   4. routes versionnees : /v1/predict, /v1/predict_magasin, /v1/model-info
+#      (J4, bonus en ligne) : /tableau-de-bord, page publique de surveillance (chiffres agreges seulement)
 #   5. journal de chaque prediction : id, version, nombre de lignes, duree en ms, SANS les donnees d'entree
 #   6. tests : tests/test_api.py
 # Securite (TP10) : cle X-API-Key lue dans l'environnement (.env), limite de debit par cle (429),
 # erreurs discretes (aucune trace Python renvoyee), HTTPS (certificats trustme, generer_certs.py),
 # CORS limite aux origines de ORIGINES_WEB (TP11).
 import datetime as dt
+import html
 import json
 import logging
 import os
@@ -23,7 +25,7 @@ import numpy as np
 import pandas as pd
 from fastapi import Depends, FastAPI, HTTPException, Request, Security
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -49,12 +51,17 @@ if SOURCE == "mlflow":
     _racine = os.path.join(os.path.dirname(__file__), "..", "..")
     A_PREVOIR = pd.read_parquet(os.path.join(_racine, "data/serving/prochaine_semaine.parquet"))
     CODES = json.load(open(os.path.join(_racine, "reports/categories.json"), encoding="utf-8"))
+    _SURV = os.path.join(_racine, "reports/surveillance.csv")
 else:
     _meta = json.load(open(os.path.join(DOSSIER, "meta.json"), encoding="utf-8"))
     modele = mlflow.pyfunc.load_model(os.path.join(DOSSIER, "champion"))
     VERSION_MODELE, K = _meta["version"], _meta["k"]
     A_PREVOIR = pd.read_parquet(os.path.join(DOSSIER, "prochaine_semaine.parquet"))
     CODES = json.load(open(os.path.join(DOSSIER, "categories.json"), encoding="utf-8"))
+    _SURV = os.path.join(DOSSIER, "surveillance.csv")               # copie par exporter_modele.py
+# Journal de surveillance du flow hebdomadaire (J4) : lu une fois, comme le modele. Il est donc a jour
+# a chaque export du champion, c'est-a-dire a chaque cycle du flow.
+SURVEILLANCE = pd.read_csv(_SURV, dtype=str).fillna("") if os.path.exists(_SURV) else None
 VARIABLES = modele.metadata.get_input_schema().input_names()   # les colonnes attendues, dans l'ordre
 SEMAINE = A_PREVOIR["semaine"].iloc[0].date()                    # la seule semaine previsible (horizon 1)
 A_PREVOIR = A_PREVOIR.set_index(["magasin", "rayon"]).sort_index()
@@ -205,6 +212,53 @@ def prevoir(magasin: int, promos: dict[str, int | None], jours_ouverts: int) -> 
 @app.get("/health")
 def health():
     return {"statut": "ok", "modele_charge": modele is not None, "semaine_a_prevoir": str(SEMAINE)}
+
+
+def _pct(x: str) -> str:
+    return f"{float(x) * 100:.1f} %" if x else ""
+
+
+def _mad(x: str) -> str:
+    return f"{float(x):,.0f}".replace(",", "\u202f") if x else ""
+
+
+@app.get("/tableau-de-bord", response_class=HTMLResponse)
+def tableau_de_bord():
+    """Bonus en ligne : tableau de bord de surveillance, sans cle (chiffres agreges, aucune donnee personnelle).
+    Une ligne par cycle hebdomadaire : erreur du modele et de la regle, cout, derive (PSI), alertes, decision."""
+    lignes = []
+    for _, r in (SURVEILLANCE.iloc[::-1] if SURVEILLANCE is not None else pd.DataFrame()).iterrows():
+        psi = max(float(r[c]) for c in r.index if c.startswith("psi_") and r[c])
+        cellules = [r["semaine"], r["donnees_fin"], f"v{r['version_champion']}", _pct(r["wmape"]),
+                    _pct(r["wmape_regle"]), _pct(r["biais"]), _mad(r["cout_mad"]), _mad(r["cout_mad_regle"]),
+                    f"{psi:.2f}", r["alertes"] or "aucune",
+                    r["decision"] + (f" (v{r['candidat']})" if r["candidat"] else "")]
+        classe = ' class="alerte"' if r["alertes"] else ""
+        lignes.append(f"<tr{classe}>" + "".join(f"<td>{html.escape(str(c))}</td>" for c in cellules) + "</tr>")
+    corps = "\n".join(lignes) or '<tr><td colspan="11">aucun cycle enregistre</td></tr>'
+    return f"""<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Surveillance - prevision des ventes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+ body {{ font-family: system-ui, sans-serif; margin: 2rem; color: #222; }}
+ table {{ border-collapse: collapse; font-size: .9rem; }}
+ th, td {{ border: 1px solid #ccc; padding: .35rem .6rem; text-align: right; }}
+ td:nth-child(10), td:nth-child(11) {{ text-align: left; }}
+ th {{ background: #f2f2f2; }}
+ tr.alerte td {{ background: #fdecea; }}
+ .bandeau {{ margin-bottom: 1rem; }}
+</style></head><body>
+<h1>Surveillance du modele de prevision des ventes</h1>
+<p class="bandeau">Modele servi : <b>ventes v{html.escape(str(VERSION_MODELE))}</b> (alias champion) ;
+semaine a prevoir : <b>{SEMAINE}</b>. Seuils d'alerte : PSI &gt; 0,2 ; WMAPE de la semaine &gt; 10 % ou pire que la regle.</p>
+<table>
+<tr><th>Semaine evaluee</th><th>Donnees jusqu'au</th><th>Champion</th><th>WMAPE modele</th><th>WMAPE regle 4 sem.</th>
+<th>Biais</th><th>Cout modele (MAD)</th><th>Cout regle (MAD)</th><th>PSI max</th><th>Alertes</th><th>Decision</th></tr>
+{corps}
+</table>
+<p>Une ligne par cycle du flow hebdomadaire (Prefect, lundi 6 h). Les lignes en rouge ont declenche une alerte
+(envoyee a Node-RED). Source : reports/surveillance.csv, exporte avec le modele.</p>
+</body></html>"""
 
 
 @app.get("/v1/model-info", dependencies=[Depends(limiter_debit)])

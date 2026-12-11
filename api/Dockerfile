@@ -32,9 +32,14 @@ USER app
 
 ENV MODELE_SOURCE=dossier \
     MLFLOW_DISABLE_AGENT_HINT=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    TLS=1 \
+    PORT=8001
 EXPOSE 8001
-# PRATIQUE 3 (TP10) : aucune cle dans l'image. API_KEY vient de --env-file .env ;
-# les certificats HTTPS (trustme) sont montes en lecture seule dans /app/certs.
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8001", \
-     "--ssl-keyfile", "certs/server.key", "--ssl-certfile", "certs/server.pem"]
+# PRATIQUE 3 (TP10) : aucune cle dans l'image. API_KEY vient de --env-file .env (ou des variables
+# secretes de l'hebergeur) ; les certificats HTTPS (trustme) sont montes en lecture seule dans /app/certs.
+# Deux modes (bonus en ligne, J4) :
+#   TLS=1 (defaut) : uvicorn sert lui-meme le HTTPS, comme au TP10 (poste local, kind) ;
+#   TLS=0 : HTTP simple sur le port $PORT fourni par l'hebergeur, qui termine lui-meme le HTTPS
+#           (certificat public) ; --proxy-headers pour garder le schema https vu par le client.
+CMD ["sh", "-c", "if [ \"$TLS\" = 0 ]; then exec uvicorn api.main:app --host 0.0.0.0 --port \"$PORT\" --proxy-headers --forwarded-allow-ips '*'; else exec uvicorn api.main:app --host 0.0.0.0 --port \"$PORT\" --ssl-keyfile certs/server.key --ssl-certfile certs/server.pem; fi"]

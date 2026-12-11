@@ -6,6 +6,7 @@ tp-mlops/creer_fraude_api.ps1). Un seul paquet coherent :
   models/meta.json              version du registre, run, coefficients k de la regle de commande
   models/prochaine_semaine.parquet  variables de la semaine a prevoir (etape DVC features)
   models/categories.json        codes des rayons, villes, regions, types de magasin
+  models/surveillance.csv       journal du flow hebdomadaire (J4), affiche par /tableau-de-bord
 A relancer apres chaque promotion d'un nouveau champion (le flow hebdomadaire du J4 le fera).
 Usage (depuis la racine du projet, serveur MLflow lance) : python api/exporter_modele.py
 """
@@ -40,6 +41,8 @@ os.makedirs(SORTIE, exist_ok=True)
 mlflow.artifacts.download_artifacts(f'models:/{NOM}/{v.version}', dst_path=f'{SORTIE}/champion')
 shutil.copy('data/serving/prochaine_semaine.parquet', SORTIE)
 shutil.copy('reports/categories.json', SORTIE)
+if os.path.exists('reports/surveillance.csv'):    # J4 : le tableau de bord /tableau-de-bord de l'API
+    shutil.copy('reports/surveillance.csv', SORTIE)
 
 meta = {'nom': NOM, 'version': v.version, 'run_id': v.run_id,
         'run': run.data.tags.get('mlflow.runName'),

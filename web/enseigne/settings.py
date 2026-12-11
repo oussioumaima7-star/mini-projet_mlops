@@ -143,5 +143,9 @@ API_URL = os.getenv("API_URL", "https://127.0.0.1:8001").rstrip("/")
 API_KEY = os.environ["API_KEY"]                        # jamais ecrite dans le code, jamais envoyee au navigateur
 # HTTPS : le certificat de l'API est verifie avec l'autorite de test creee par api/generer_certs.py
 API_CA = os.getenv("API_CA", str(BASE_DIR.parent / "api" / "certs" / "client.pem"))
+# API en ligne (bonus, docs/MISE_EN_LIGNE.md) : certificat public de l'hebergeur, verifie avec les
+# autorites habituelles (API_CA=systeme). La verification n'est jamais desactivee.
+if API_CA == "systeme":
+    API_CA = True
 API_TIMEOUT = 5                                        # secondes : au-dela, mode hors ligne
 SEMAINE_A_PREVOIR = os.getenv("SEMAINE_A_PREVOIR", "2017-08-14")   # valeur initiale du formulaire

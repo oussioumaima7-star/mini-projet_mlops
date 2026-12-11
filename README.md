@@ -285,6 +285,22 @@ Le retour arrière existe à deux niveaux :
 - **dans le registre MLflow** : `python src/retour_arriere.py` remet l'alias `champion` sur la version précédente (J2) ;
 - **dans le déploiement** : `kubectl rollout undo` remet l'image précédente.
 
+### Mise en ligne (bonus) et tableau de bord de surveillance
+
+L'API sert une page publique, `/tableau-de-bord`. Elle affiche une ligne par cycle hebdomadaire :
+
+- la WMAPE du modèle et celle de la règle ;
+- le coût en MAD ;
+- le PSI maximal ;
+- les alertes ;
+- la décision de promotion.
+
+Le flow l'actualise à chaque export du champion.
+
+La même image se lance en HTTPS (`TLS=1`, poste et kind) ou en HTTP derrière le HTTPS d'un hébergeur (`TLS=0`). En ligne, elle utilise 261 Mio de mémoire.
+
+L'hébergeur retenu est Render, offre gratuite, avec l'image tirée de GitHub Container Registry. Le choix, la procédure et les limites sont dans [docs/MISE_EN_LIGNE.md](docs/MISE_EN_LIGNE.md). La publication se fait à la main, par le binôme.
+
 ## Déclaration d'usage de l'IA
 
 Ce projet a été réalisé avec l'assistant de programmation **Claude Code** (Anthropic), utilisé dans VS Code.

@@ -2,6 +2,7 @@
 # Ajouts par rapport au TP10 : 401 et 429 (le TP testait la version non securisee), magasin ferme -> 0,
 # route /v1/predict_magasin, rayon non tenu -> 404, erreur discrete (500 sans trace).
 # Usage (depuis api/) : python -m pytest -q
+import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
@@ -137,3 +138,20 @@ def test_cors_origine_autorisee():          # TP11 : la page web declaree dans O
     r = client.options("/v1/predict", headers={"Origin": "http://localhost:8081",
                                                "Access-Control-Request-Method": "POST"})
     assert r.headers.get("access-control-allow-origin") == "http://localhost:8081"
+
+
+def test_tableau_de_bord_public():          # bonus en ligne : page de surveillance lisible sans cle
+    r = client.get("/tableau-de-bord")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
+    assert f"ventes v{main.VERSION_MODELE}" in r.text
+    if main.SURVEILLANCE is not None:        # une ligne par cycle du flow hebdomadaire
+        assert r.text.count("<tr") == len(main.SURVEILLANCE) + 1
+
+
+def test_tableau_de_bord_echappe_le_html(monkeypatch):   # un texte d'alerte ne peut pas injecter de HTML
+    ligne = {c: "" for c in ["semaine", "donnees_fin", "version_champion", "wmape", "wmape_regle", "biais",
+                             "cout_mad", "cout_mad_regle", "psi_promo", "alertes", "decision", "candidat"]}
+    ligne |= {"version_champion": "1", "psi_promo": "0.3", "alertes": "<script>x</script>", "decision": "garde"}
+    monkeypatch.setattr(main, "SURVEILLANCE", pd.DataFrame([ligne]))
+    r = client.get("/tableau-de-bord")
+    assert "<script>" not in r.text and "&lt;script&gt;" in r.text

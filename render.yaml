@@ -1,0 +1,27 @@
+# Bonus en ligne (J4) : blueprint Render de l'API. Procedure complete : docs/MISE_EN_LIGNE.md
+# Nouveau (pas d'equivalent dans les TP). L'image est construite et testee sur le poste
+# (api/Dockerfile, la meme que pour kind), poussee sur GitHub Container Registry par
+# api/publier_image.ps1, puis Render la tire telle quelle : le modele n'est jamais dans Git.
+# Aucun secret ici : API_KEY est saisie dans le tableau de bord Render (sync: false), et
+# l'identifiant du registre est une "Registry Credential" Render referencee par son nom.
+services:
+  - type: web
+    name: ventes-api
+    runtime: image
+    plan: free
+    region: frankfurt                  # la region la plus proche du Maroc
+    image:
+      url: ghcr.io/oussioumaima7-star/ventes-api:v18
+      creds:
+        fromRegistryCreds:
+          name: ghcr-ventes
+    healthCheckPath: /health
+    envVars:
+      - key: TLS                       # Render termine le HTTPS (certificat public) : uvicorn en HTTP sur $PORT
+        value: "0"
+      - key: API_KEY                   # une cle propre a la mise en ligne, differente de celle du poste
+        sync: false
+      - key: LIMITE_PAR_MINUTE
+        value: "60"
+      - key: ORIGINES_WEB              # aucune page web n'appelle l'API depuis un navigateur
+        value: ""
