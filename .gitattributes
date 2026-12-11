@@ -10,3 +10,7 @@
 *.docx binary
 *.parquet binary
 *.pkl binary
+
+# Sorties du pipeline (cache: false) : gardees octet pour octet, car dvc.lock contient leur md5
+# tel que Python les ecrit (CRLF sous Windows). Un clone doit recevoir exactement ces octets.
+reports/** -text

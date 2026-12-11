@@ -51,8 +51,8 @@ stages:
       size: 2694
     - path: src/metriques.py
       hash: md5
-      md5: bdef54a1ba2a54794e8b249c095a5f1c
-      size: 3481
+      md5: 3704cb5a320ad6375d09ad83b6a0ae8c
+      size: 3413
     params:
       params.yaml:
         baseline:
@@ -99,8 +99,8 @@ stages:
       nfiles: 7
     - path: src/features.py
       hash: md5
-      md5: 03d26d5f889a919bcbd9694678b4b2c2
-      size: 7241
+      md5: 7569b6d388edaf183c8904cce42f566f
+      size: 7118
     params:
       params.yaml:
         cout.rayons_perissables:
@@ -149,8 +149,8 @@ stages:
       nfiles: 1
     - path: src/modeles.py
       hash: md5
-      md5: b390e8afb4bff87b70aabae57997d643
-      size: 1627
+      md5: c5af848df590cd075b1a80a2cf1afb1c
+      size: 1592
     - path: src/train.py
       hash: md5
       md5: 3d521530ccc0f62b715293b73c072c5f
@@ -205,16 +205,16 @@ stages:
       size: 3325
     - path: src/evaluate.py
       hash: md5
-      md5: cb46ccbb6edc8ada160e47bbe8aaabff
-      size: 3665
+      md5: 4cad87cb7002e5f26ed0e3c3e45fc43d
+      size: 3594
     - path: src/metriques.py
       hash: md5
-      md5: bdef54a1ba2a54794e8b249c095a5f1c
-      size: 3481
+      md5: 3704cb5a320ad6375d09ad83b6a0ae8c
+      size: 3413
     - path: src/modeles.py
       hash: md5
-      md5: b390e8afb4bff87b70aabae57997d643
-      size: 1627
+      md5: c5af848df590cd075b1a80a2cf1afb1c
+      size: 1592
     - path: src/variables.py
       hash: md5
       md5: f2b790602c7cb22e17efce1f470c7eeb
@@ -278,12 +278,12 @@ stages:
       size: 8615863
     - path: src/metriques.py
       hash: md5
-      md5: bdef54a1ba2a54794e8b249c095a5f1c
-      size: 3481
+      md5: 3704cb5a320ad6375d09ad83b6a0ae8c
+      size: 3413
     - path: src/modeles.py
       hash: md5
-      md5: b390e8afb4bff87b70aabae57997d643
-      size: 1627
+      md5: c5af848df590cd075b1a80a2cf1afb1c
+      size: 1592
     - path: src/sensibilite.py
       hash: md5
       md5: ae3c15a10c793909d8f8a78c00c243a1
