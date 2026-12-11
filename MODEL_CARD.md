@@ -64,6 +64,16 @@ Le modèle fait mieux que la règle **dans chaque groupe**. L'écart de WMAPE en
 - **Données** : elles viennent d'une enseigne équatorienne. Le transfert à une enseigne marocaine exigerait un réentraînement sur ses propres ventes, son calendrier (Ramadan, Aïd) et ses jours fériés.
 - **Biais négatif** de la prévision (−2 %) : il est corrigé par la règle de commande, pas par le modèle.
 
+## Conformité à la loi 09-08 (protection des données personnelles)
+La loi 09-08 protège les **personnes physiques**. Voici où se trouvent, ou non, des données personnelles dans le projet :
+- **Données d'apprentissage** : ventes agrégées par magasin, rayon et jour. Elles ne contiennent ni client, ni ticket, ni carte de fidélité, ni employé. Elles ne se rapportent à aucune personne identifiable et sortent donc du champ de la loi.
+- **API** : son journal ne contient que l'identifiant de requête, la version du modèle et la durée. Il ne contient **pas les données d'entrée** (pratique du TP10). Le journal d'accès d'uvicorn note l'adresse IP de l'appelant, mais c'est le serveur Django : le navigateur du chef de rayon n'appelle jamais l'API.
+- **Site Django** :
+  - l'historique `CommandeConseillee` ne contient que le magasin, le rayon, la semaine, les chiffres et la référence, sans aucun champ qui identifie l'utilisateur ;
+  - seuls les comptes de l'administration (nom d'utilisateur, mot de passe haché) sont des données personnelles d'employés. Ils restent dans `db.sqlite3`, qui n'est pas versionné.
+- **Dépôt** : aucune donnée personnelle n'est versionnée (annexe B du sujet). Les secrets (`.env`, `certs/`) sont exclus de Git et de l'image Docker.
+- **Si le projet allait plus loin** : rattacher l'historique au chef de rayon qui a commandé ferait de chaque ligne une donnée personnelle. Il faudrait alors une finalité déclarée, une information des employés, une durée de conservation et une déclaration à la CNDP. Utiliser cet historique pour évaluer le personnel est un usage exclu (voir plus haut).
+
 ## Surveillance et retour arrière
 - **Chaque lundi** (Prefect, cron `0 6 * * 1`) : réentraînement, WMAPE et PSI de la semaine reçue, alerte Node-RED si le PSI dépasse 0,2 ou si le modèle fait pire que la règle, puis promotion si le candidat n'est pas plus cher que le champion (tolérance de 1 %).
 - **Retour arrière** : `python src/retour_arriere.py` (alias `champion` du registre), et `kubectl rollout undo` pour l'image déployée.

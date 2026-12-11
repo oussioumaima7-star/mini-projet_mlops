@@ -33,12 +33,33 @@ Les deux valeurs de k ont été choisies sur la validation pour minimiser le co�
 
 ## Lancer le projet (PowerShell)
 
+Sur le poste du binôme, les données et les sorties du pipeline sont dans le remote DVC local :
+
 ```powershell
 .venv\Scripts\Activate.ps1
 mlflow server --host 127.0.0.1 --port 5000 --workers 1 --backend-store-uri sqlite:///mlflow.db --default-artifact-root ./mlartifacts
-dvc pull                       # données et sorties du pipeline, depuis C:\dvcstore-ventes
-dvc repro                      # rejoue uniquement les étapes dont les entrées ont changé
+dvc pull                       # donnees et sorties du pipeline, depuis C:\dvcstore-ventes
+dvc repro                      # rejoue uniquement les etapes dont les entrees ont change
 ```
+
+### Rejouer depuis zéro (poste de l'enseignant)
+
+Le remote DVC est un dossier local (`C:\dvcstore-ventes`), donc `dvc pull` ne marche que sur le poste du binôme. Ailleurs, on retélécharge les données brutes. `data/raw.dvc` garde leur empreinte md5, ce qui permet à DVC de vérifier qu'il s'agit exactement des mêmes fichiers.
+
+```powershell
+git clone https://github.com/oussioumaima7-star/mini-projet_mlops.git ; cd mini-projet_mlops
+py -3.12 -m venv .venv ; .venv\Scripts\Activate.ps1
+pip install -r requirements-lock.txt          # environnement fige (Python 3.12)
+# donnees Kaggle "Store Sales - Time Series Forecasting" (compte Kaggle et regles de la competition acceptees)
+kaggle competitions download -c store-sales-time-series-forecasting -p data/raw
+Expand-Archive data/raw/store-sales-time-series-forecasting.zip data/raw ; Remove-Item data/raw/*.zip
+dvc status data/raw.dvc                      # "up to date" : ce sont bien les memes fichiers que ceux du projet
+mlflow server --host 127.0.0.1 --port 5000 --workers 1 --backend-store-uri sqlite:///mlflow.db --default-artifact-root ./mlartifacts
+dvc repro                                    # prepare -> baseline -> features -> train -> evaluate -> sensibilite
+dvc metrics show                             # WMAPE test 6,89 % ; cout 3 891 714 MAD contre 5 857 726 pour la regle
+```
+
+Le pipeline complet prend environ 5 minutes sur le poste de développement. Un second `dvc repro`, sans changement, ne relance rien : c'est le cache.
 
 ## J3 — Service
 
@@ -264,6 +285,17 @@ Ce projet a été réalisé avec l'assistant de programmation **Claude Code** (A
   - parcourir le code des TP 1 à 11 et en dresser l'inventaire (`docs/INVENTAIRE_TP.md`) ;
   - proposer puis écrire le code (pipeline DVC, modèle, API, site Django, flow Prefect, surveillance, explicabilité, manifestes Kubernetes), en adaptant les fichiers des TP, dont l'origine est indiquée en tête de chaque fichier ;
   - lancer les commandes, lire les résultats et rédiger la documentation (README, CADRAGE.md, MODEL_CARD.md, rapports).
+- **Étapes où l'assistant a servi** (annexe B du sujet) :
+
+  | Étape | Usage de l'assistant |
+  |---|---|
+  | J0, inventaire des TP | lecture du dossier des TP 1 à 11 et rédaction de `docs/INVENTAIRE_TP.md` |
+  | J1, cadrage et données | exploration chiffrée (fermetures, rayons non tenus, promotions), `CADRAGE.md`, étapes `prepare` et `baseline` |
+  | J2, pipeline et modèle | variables, modèle ratio, règle de commande, série de 16 expériences, FLAML et H2O, promotion et retour arrière |
+  | J3, service | API FastAPI, tests, mesure de latence, Dockerfile, site Django |
+  | J4, exploitation | flow Prefect, surveillance et alerte Node-RED, SHAP, LIME, Fairlearn, fiche modèle, sensibilité, kind |
+  | Documentation | README, messages de commit, fiche de soutenance |
+
 - **Ce que le binôme a fait** :
   - fixer le sujet, les contraintes et les règles de travail (`CLAUDE.md`) ;
   - valider chaque étape avant de passer à la suivante ;
