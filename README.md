@@ -30,6 +30,8 @@ Les deux valeurs de k ont été choisies sur la validation pour minimiser le co�
 | `src/flaml_automl.py`, `src/h2o_automl.py`, `src/promouvoir.py`, `src/retour_arriere.py` | AutoML, promotion de l'alias `champion`, retour arrière | J2 |
 | `api/` | API FastAPI sécurisée, tests, image Docker | J3 |
 | `web/` | Site Django du chef de rayon, avec l'historique des commandes conseillées | J3 |
+| `mobile/app_ventes/` | Application Flutter (option du TP11) : un écran à quatre états | J3, option |
+| `render.yaml`, `docs/MISE_EN_LIGNE.md` | Préparation de la mise en ligne de l'API et du tableau de bord | bonus |
 
 ## Lancer le projet (PowerShell)
 
@@ -162,6 +164,26 @@ python manage.py migrate
 python manage.py test                                  # 8 tests (l'API y est simulee)
 python manage.py runserver 127.0.0.1:8010 --insecure   # --insecure : styles de l'administration avec DEBUG=0
 ```
+
+### Application mobile (`mobile/app_ventes/`, Flutter, d'après le TP11 partie C)
+
+C'est l'option mobile du sujet. L'application tient en un écran à quatre états :
+
+- **saisie** : magasin, rayon, promotion facultative, jours d'ouverture ;
+- **chargement** ;
+- **résultat** : commande conseillée, prévision, règle des 4 semaines, version, `id_requete` ;
+- **erreur** : un message clair pour 401, 404, 422, 429, 500, une API arrêtée, ou une API sans réponse après 10 s.
+
+Elle appelle `/v1/predict`. La couche service, le délai d'attente et les messages viennent de l'application React Native du TP11. La clé n'est pas dans le code : elle est passée à la compilation (`--dart-define`) par `lancer_web.ps1`.
+
+Résultats :
+
+- `flutter analyze` ne trouve aucun problème ;
+- `flutter test` passe 10 tests sur 10, avec un faux client HTTP ;
+- contre la vraie API v18, DAIRY au magasin 44 donne une commande de 18 600,4 unités pour une règle de 17 623,2 ;
+- la pré-vérification CORS depuis le port 8082 répond 200.
+
+Limite : la clé compilée se retrouve dans l'application. Pour une vraie diffusion, celle-ci passerait par le site Django. Détails dans [mobile/app_ventes/README.md](mobile/app_ventes/README.md).
 
 ## J4 — Exploitation
 
@@ -316,8 +338,9 @@ Ce projet a été réalisé avec l'assistant de programmation **Claude Code** (A
   | J0, inventaire des TP | lecture du dossier des TP 1 à 11 et rédaction de `docs/INVENTAIRE_TP.md` |
   | J1, cadrage et données | exploration chiffrée (fermetures, rayons non tenus, promotions), `CADRAGE.md`, étapes `prepare` et `baseline` |
   | J2, pipeline et modèle | variables, modèle ratio, règle de commande, série de 16 expériences, FLAML et H2O, promotion et retour arrière |
-  | J3, service | API FastAPI, tests, mesure de latence, Dockerfile, site Django |
+  | J3, service | API FastAPI, tests, mesure de latence, Dockerfile, site Django, application Flutter |
   | J4, exploitation | flow Prefect, surveillance et alerte Node-RED, SHAP, LIME, Fairlearn, fiche modèle, sensibilité, kind |
+  | Bonus en ligne | mesure de la mémoire, comparaison des hébergeurs, tableau de bord, configuration Render (la publication reste au binôme) |
   | Documentation | README, messages de commit, fiche de soutenance |
 
 - **Ce que le binôme a fait** :
