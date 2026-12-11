@@ -1,1 +1,2 @@
 2026-12-10T21:59:52.136Z ALERTE derive, semaine du 2017-07-24 (champion v15, WMAPE 8.8 %, regle 7.51 %) : WMAPE 8.8% pire que la regle des 4 semaines (7.5%)
+2026-12-11T14:25:03.836Z ALERTE derive, semaine du 2017-08-07 (champion v18, WMAPE 13.5 %, regle 14.56 %) : [SIMULATION] PSI promo = 0.38 > 0.2 ; [SIMULATION] PSI promo_relative = 2.08 > 0.2 ; [SIMULATION] WMAPE 13.5% > 10%

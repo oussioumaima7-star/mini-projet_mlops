@@ -6,6 +6,7 @@
 # Usage (depuis la racine, venv actif, serveurs MLflow 5000 et Prefect 4200 lances) :
 #   python flows/reentrainement.py --servir            deploiement planifie : chaque lundi a 6 h
 #   python flows/reentrainement.py 2017-07-23          un cycle a la main (semaine finissant ce dimanche)
+#   python flows/reentrainement.py 2017-08-13 --derive derive simulee (soutenance) : alerte Node-RED
 # Simulation : les donnees s'arretent au 2017-08-13 ; un cycle "arrive" une semaine en fixant donnees.fin.
 import datetime as dt
 import json
@@ -75,13 +76,25 @@ def charger_champion():
     return v, mlflow.pyfunc.load_model(f'models:/{NOM}@champion'), k
 
 
+FACTEUR_DERIVE = 4      # derive simulee (soutenance) : promotions de la semaine arrivee multipliees par 4
+
+
 @task
-def surveiller_champion(P):
-    """Le champion EN SERVICE (avant toute promotion) face a la semaine qui vient d'arriver."""
+def surveiller_champion(P, simuler_derive: bool = False):
+    """Le champion EN SERVICE (avant toute promotion) face a la semaine qui vient d'arriver.
+    simuler_derive : pour la demonstration seulement, les promotions de la semaine arrivee sont
+    multipliees par 4 (une campagne massive non prevue) AVANT la surveillance ; ni les donnees, ni
+    l'entrainement, ni la decision de promotion ne sont touches."""
     v, modele, k = charger_champion()
     df = pd.read_parquet('data/features/features.parquet')
+    if simuler_derive:
+        derniere = df['semaine'] == df['semaine'].max()
+        df.loc[derniere, 'promo'] = df.loc[derniere, 'promo'] * FACTEUR_DERIVE
+        df.loc[derniere, 'promo_relative'] = df.loc[derniere, 'promo'] / (df.loc[derniere, 'promo_moy_4s'] + 1)
+        get_run_logger().warning(f'DERIVE SIMULEE : promotions de la semaine arrivee x{FACTEUR_DERIVE}')
     res = surveillance.surveiller(df, modele, k, P['cout'], P['surveillance']['semaines_reference'])
     res['version_champion'] = v.version
+    res['simulee'] = simuler_derive
     S = P['surveillance']
     res['alertes'] = [f'PSI {var} = {x:.2f} > {S["seuil_psi"]}' for var, x in res['psi'].items()
                       if x > S['seuil_psi']]
@@ -90,6 +103,8 @@ def surveiller_champion(P):
     if res['wmape'] > res['wmape_regle']:
         res['alertes'].append(f'WMAPE {res["wmape"]:.1%} pire que la regle des 4 semaines '
                               f'({res["wmape_regle"]:.1%})')
+    if simuler_derive and res['alertes']:
+        res['alertes'] = [f'[SIMULATION] {a}' for a in res['alertes']]
     get_run_logger().info(f"semaine {res['semaine']} : champion v{v.version} WMAPE {res['wmape']:.2%} "
                           f"(regle {res['wmape_regle']:.2%}), PSI max {max(res['psi'].values()):.3f}, "
                           f"alertes : {res['alertes'] or 'aucune'}")
@@ -160,7 +175,9 @@ def exporter_pour_api():
 @task
 def journaliser(res, decision, P):
     """Une ligne par cycle : reports/surveillance.csv (versionne) et une execution MLflow."""
-    ligne = {'donnees_fin': P['donnees']['fin'], 'semaine': res['semaine'],
+    # une derive simulee a sa propre ligne : elle ne remplace jamais la ligne du vrai cycle
+    fin = P['donnees']['fin'] + (' (derive simulee)' if res['simulee'] else '')
+    ligne = {'donnees_fin': fin, 'semaine': res['semaine'],
              'version_champion': res['version_champion'], 'wmape': res['wmape'], 'biais': res['biais'],
              'wmape_regle': res['wmape_regle'], 'cout_mad': res['cout_mad'],
              'cout_mad_regle': res['cout_mad_regle'],
@@ -173,25 +190,29 @@ def journaliser(res, decision, P):
         anciennes = anciennes[anciennes['donnees_fin'] != ligne['donnees_fin']]   # cycle rejoue : remplace
     pd.concat([anciennes, pd.DataFrame([ligne]).astype(str)]).to_csv(chemin, index=False)
     mlflow.set_experiment('surveillance')
-    with mlflow.start_run(run_name=f"semaine {res['semaine']}"):
+    with mlflow.start_run(run_name=f"semaine {res['semaine']}" + (' (derive simulee)' if res['simulee'] else '')):
         mlflow.log_params({'donnees_fin': P['donnees']['fin'], 'version_champion': res['version_champion'],
                            'decision': decision['decision'], 'candidat': decision.get('candidat')})
         mlflow.log_metrics({'wmape': res['wmape'], 'wmape_regle': res['wmape_regle'],
                             'cout_mad': res['cout_mad'], 'cout_mad_regle': res['cout_mad_regle'],
                             **{f'psi_{k}': x for k, x in res['psi'].items()}})
-        mlflow.set_tags({'alerte': str(bool(res['alertes']))})
+        mlflow.set_tags({'alerte': str(bool(res['alertes'])), 'derive_simulee': str(res['simulee'])})
 
 
 @flow(name='reentrainement-ventes', log_prints=True)
-def reentrainement(semaine_fin: str | None = None, forcer_promotion: bool = False):
+def reentrainement(semaine_fin: str | None = None, forcer_promotion: bool = False,
+                   simuler_derive: bool = False):
     semaine_fin = semaine_fin or derniere_semaine_disponible()
     fixer_semaine(semaine_fin)
     rejouer_pipeline()
     P = lire_params()
-    res = surveiller_champion(P)
+    res = surveiller_champion(P, simuler_derive)
     alerter(res, P)
-    decision = decider(P, forcer_promotion)
-    exporter_pour_api()
+    if simuler_derive:                    # demonstration : ni promotion ni export, le service ne change pas
+        decision = {'decision': 'non evaluee (derive simulee)'}
+    else:
+        decision = decider(P, forcer_promotion)
+        exporter_pour_api()
     journaliser(res, decision, P)
     return {**res, **decision}
 
@@ -201,4 +222,5 @@ if __name__ == '__main__':
         reentrainement.serve(name='hebdo', cron='0 6 * * 1')
     else:
         arguments = [a for a in sys.argv[1:] if not a.startswith('--')]
-        reentrainement(arguments[0] if arguments else None, forcer_promotion='--forcer' in sys.argv)
+        reentrainement(arguments[0] if arguments else None, forcer_promotion='--forcer' in sys.argv,
+                       simuler_derive='--derive' in sys.argv)
